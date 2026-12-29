@@ -264,7 +264,7 @@ The report shows what it does not know. It has a capture funnel by request size 
 - [ ] **Hands-on comparison** with LiteLLM Lens and EvalShift. So far both were only read about
 - [ ] **OpenTelemetry spans and a Grafana dashboard.** Prometheus metrics are built
 - [ ] **Terraform module, Terragrunt stack for AWS, Argo CD application**
-- [ ] **JSON Schemas for the config and the run spec.** Both are validated strictly in Go today: unknown keys are errors
+- [x] **JSON Schemas for the config and the run spec.** For editors and CI. A test keeps them in step with the Go types, and `shadowlane validate` still checks the rules that span fields
 - [ ] **Daily table partitions.** Expiry deletes rows through an hourly CronJob today
 - [ ] **Signed image, SBOM, releases**
 
@@ -288,6 +288,7 @@ Shadow Lane does not serve candidate answers, shift traffic or promote anything.
 | [Decisions](docs/decisions.md) | How two independent plans were merged, and which side each choice came from |
 | [Source plans](docs/plans) | The two plans as they were written |
 | [Report schema](schemas/report.v1.schema.json) | `shadowlane.report/v1`, the contract a release gate reads, with a [valid example](schemas/examples/report.valid.json) |
+| [Config schema](schemas/config.v1alpha1.schema.json), [run schema](schemas/run.v1alpha1.schema.json) | Every key of the deployment config and the run spec, with defaults and ranges |
 | [Results](docs/results) | The demo log, the fault-injection log, the three benchmark runs, the reports the demo produced, and the [real-model run](docs/results/cpu) |
 | [Run specs](examples/runs) | A shadow run, an A/A run and a replay |
 | [Chart values](charts/shadowlane/values.yaml) | Every Helm value, and [the demo's](charts/shadowlane/values-demo.yaml) |

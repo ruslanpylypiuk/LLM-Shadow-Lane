@@ -1,0 +1,347 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ruslanpylypiuk/LLM-Shadow-Lane/schemas/run.v1alpha1.schema.json",
+  "title": "shadowlane run spec",
+  "description": "The document given to `shadowlane open` or `shadowlane replay`. It is frozen with a digest when the run starts. Rules that span fields, such as a spend limit being required when prices are set, are checked by `shadowlane validate`.",
+  "type": "object",
+  "properties": {
+    "apiVersion": {
+      "const": "shadowlane.dev/v1alpha1"
+    },
+    "kind": {
+      "const": "Run"
+    },
+    "metadata": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+          "description": "Run name, a lowercase DNS label."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ]
+    },
+    "spec": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "shadow",
+            "replay"
+          ],
+          "description": "shadow evaluates captures as they arrive. replay evaluates stored captures from a window."
+        },
+        "traffic": {
+          "enum": [
+            "real",
+            "synthetic",
+            "fixture"
+          ],
+          "description": "What the requests are. synthetic and fixture add a warning to the report.",
+          "default": "real"
+        },
+        "source": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Most traces to select."
+            },
+            "route": {
+              "type": "string"
+            },
+            "stream": {
+              "type": "boolean",
+              "description": "Select only streamed, or only non-streamed, traces."
+            },
+            "includeTransformed": {
+              "type": "boolean",
+              "description": "Add traces changed by masking, as a diagnostic cohort that never enters the headline comparison.",
+              "default": false
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "from",
+            "to",
+            "limit"
+          ],
+          "description": "Replay only: which stored traces to run."
+        },
+        "candidate": {
+          "type": "object",
+          "properties": {
+            "endpoint": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+              "description": "Alias from the deployment config's endpoints."
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Model name sent to the candidate server."
+            },
+            "revision": {
+              "type": "string",
+              "minLength": 1,
+              "description": "What the candidate is, as reports should name it."
+            },
+            "treatment": {
+              "type": "object",
+              "properties": {
+                "systemPrompt": {
+                  "type": "string",
+                  "description": "Replaces the first system message, or is added if there is none."
+                },
+                "decoding": {
+                  "type": "object",
+                  "properties": {
+                    "temperature": {
+                      "type": "number"
+                    },
+                    "topP": {
+                      "type": "number"
+                    },
+                    "seed": {
+                      "type": "integer"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "additionalProperties": false,
+              "description": "Everything a run may change in a request besides the model."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "endpoint",
+            "model",
+            "revision"
+          ]
+        },
+        "judge": {
+          "type": "object",
+          "properties": {
+            "endpoint": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"
+            },
+            "model": {
+              "type": "string",
+              "minLength": 1
+            },
+            "rubric": {
+              "type": "string",
+              "description": "A built-in rubric name or a file path.",
+              "default": "default-v1"
+            },
+            "goldenSet": {
+              "type": "string",
+              "description": "The labelled pairs the judge is calibrated on.",
+              "default": "v1"
+            },
+            "maxOutputTokens": {
+              "type": "integer",
+              "minimum": 16,
+              "maximum": 4096,
+              "description": "Output ceiling per comparison.",
+              "default": 200
+            },
+            "structuredOutput": {
+              "type": "boolean",
+              "description": "Ask the judge server to constrain replies to the verdict schema (response_format json_schema).",
+              "default": false
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "endpoint",
+            "model"
+          ],
+          "description": "Without a judge, pairs that differ without breaking a contract stay unresolved."
+        },
+        "limits": {
+          "type": "object",
+          "properties": {
+            "deadline": {
+              "type": "string",
+              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$",
+              "description": "The run stops admitting after this long. At most 720h."
+            },
+            "maxMembers": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "concurrency": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 64,
+              "description": "Calls in flight for this run, per worker process.",
+              "default": 1
+            },
+            "requestsPerMinute": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maxOutputTokens": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65536,
+              "description": "Output ceiling for each candidate call."
+            },
+            "maxSpendMicroUSD": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Hard spend limit in millionths of a dollar. Required when candidate or judge prices are set."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "deadline",
+            "maxMembers",
+            "requestsPerMinute",
+            "maxOutputTokens"
+          ],
+          "description": "Every run is bounded. A run may be free; it may not be unbounded."
+        },
+        "prices": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Name of this price list, required even when every price is zero."
+            },
+            "stable": {
+              "type": "object",
+              "properties": {
+                "inputUSDPerMTok": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "outputUSDPerMTok": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false,
+              "description": "A flat tariff in USD per million tokens."
+            },
+            "candidate": {
+              "type": "object",
+              "properties": {
+                "inputUSDPerMTok": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "outputUSDPerMTok": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false,
+              "description": "A flat tariff in USD per million tokens."
+            },
+            "judge": {
+              "type": "object",
+              "properties": {
+                "inputUSDPerMTok": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "outputUSDPerMTok": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              },
+              "additionalProperties": false,
+              "description": "A flat tariff in USD per million tokens."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "revision"
+          ]
+        },
+        "seed": {
+          "type": "integer",
+          "description": "Seeds member selection, judge answer order and the bootstrap."
+        },
+        "noiseFloorRun": {
+          "type": "string",
+          "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+          "description": "Name of an A/A run whose regression rate is reported as this run's noise floor."
+        },
+        "advisoryPolicy": {
+          "type": "object",
+          "properties": {
+            "maxRegressionRate": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "exclusiveMaximum": 1
+            },
+            "confidence": {
+              "enum": [
+                0.9,
+                0.95,
+                0.99
+              ],
+              "description": "Confidence level of the interval the verdict uses.",
+              "default": 0.95
+            },
+            "minCoverage": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "minJudgeAgreement": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "maxP95TTFTIncreaseMs": {
+              "type": "number"
+            },
+            "maxCostIncreasePct": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "maxRegressionRate"
+          ],
+          "description": "Limits for the advisory verdict. Without it the report carries no verdict."
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "candidate",
+        "limits",
+        "prices"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ]
+}

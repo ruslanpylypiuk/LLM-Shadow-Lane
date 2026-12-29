@@ -1,0 +1,262 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ruslanpylypiuk/LLM-Shadow-Lane/schemas/config.v1alpha1.schema.json",
+  "title": "shadowlane deployment config",
+  "description": "The file named by SHADOWLANE_CONFIG. The proxy and the worker read the same file. Rules that span fields, such as the 1 GiB cap on capture memory, are checked by `shadowlane validate`.",
+  "type": "object",
+  "properties": {
+    "apiVersion": {
+      "const": "shadowlane.dev/v1alpha1"
+    },
+    "kind": {
+      "const": "Config"
+    },
+    "serving": {
+      "type": "object",
+      "properties": {
+        "listen": {
+          "type": "string",
+          "description": "Address the proxy serves clients on.",
+          "default": ":8080"
+        },
+        "adminListen": {
+          "type": "string",
+          "description": "Address for health and Prometheus metrics.",
+          "default": ":9090"
+        },
+        "route": {
+          "type": "string",
+          "description": "Name recorded with every capture; a run can be limited to one route.",
+          "default": "chat"
+        },
+        "stable": {
+          "type": "object",
+          "properties": {
+            "baseURL": {
+              "type": "string",
+              "pattern": "^https?://[^/?#@]+(/[^?#]*)?$",
+              "description": "The model server users are answered from."
+            },
+            "revision": {
+              "type": "string",
+              "minLength": 1,
+              "description": "What is serving today, as reports should name it. Declared by the operator, not verified."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "baseURL",
+            "revision"
+          ]
+        },
+        "timeouts": {
+          "type": "object",
+          "properties": {
+            "connect": {
+              "type": "string",
+              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$",
+              "description": "Dial timeout to the stable server.",
+              "default": "2s"
+            },
+            "responseHeader": {
+              "type": "string",
+              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$",
+              "description": "How long the stable server may take to start answering.",
+              "default": "10m"
+            },
+            "streamIdle": {
+              "type": "string",
+              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$",
+              "description": "How long a stream may stay silent before it is cut.",
+              "default": "120s"
+            }
+          },
+          "additionalProperties": false
+        },
+        "passthroughOtherPaths": {
+          "type": "boolean",
+          "description": "Forward requests to paths other than /v1/chat/completions without capturing them.",
+          "default": true
+        },
+        "injectStreamUsage": {
+          "type": "boolean",
+          "description": "Add stream_options.include_usage to streamed requests that lack it, so token counts are known. This changes the request the stable server sees.",
+          "default": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "stable"
+      ]
+    },
+    "capture": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Nothing is copied or stored until this is true.",
+          "default": false
+        },
+        "sampleFraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Share of eligible requests to capture, chosen by a seeded hash."
+        },
+        "samplingSeed": {
+          "type": "integer"
+        },
+        "optOutHeader": {
+          "type": "string",
+          "description": "A request carrying this header is never captured.",
+          "default": "X-Shadowlane-Opt-Out"
+        },
+        "slots": {
+          "type": "object",
+          "properties": {
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4096,
+              "description": "Preallocated capture buffers. A request that finds none free is served and not captured.",
+              "default": 64
+            },
+            "requestBytes": {
+              "type": "integer",
+              "minimum": 1024,
+              "description": "Largest request body a slot holds.",
+              "default": 65536
+            },
+            "responseBytes": {
+              "type": "integer",
+              "minimum": 1024,
+              "description": "Largest response body a slot holds.",
+              "default": 262144
+            }
+          },
+          "additionalProperties": false
+        },
+        "workers": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Goroutines that sanitize and store captures.",
+          "default": 2
+        },
+        "policyRevision": {
+          "type": "string",
+          "description": "Name of this capture policy. A run admits only captures taken under one policy.",
+          "default": "p1"
+        },
+        "mask": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "email",
+              "phone",
+              "card",
+              "iban",
+              "ip",
+              "jwt"
+            ]
+          },
+          "description": "Detectors whose matches are replaced before storage. Default: all of them."
+        },
+        "dropOn": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "secret"
+            ]
+          },
+          "description": "Detectors whose match drops the whole capture. Default: secret."
+        },
+        "retention": {
+          "type": "object",
+          "properties": {
+            "payloads": {
+              "type": "string",
+              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$",
+              "description": "How long request and answer text is kept.",
+              "default": "168h"
+            },
+            "aggregates": {
+              "type": "string",
+              "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$",
+              "description": "How long content-free rows are kept. Not shorter than payloads.",
+              "default": "720h"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "worker": {
+      "type": "object",
+      "properties": {
+        "adminListen": {
+          "type": "string",
+          "description": "Address for health and Prometheus metrics.",
+          "default": ":9090"
+        },
+        "concurrency": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64,
+          "description": "Members processed at once by this worker process.",
+          "default": 1
+        },
+        "lease": {
+          "type": "string",
+          "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$",
+          "description": "How long a member stays claimed without a renewal.",
+          "default": "5m"
+        }
+      },
+      "additionalProperties": false
+    },
+    "endpoints": {
+      "type": "object",
+      "description": "Candidate and judge servers, by alias. Run specs name an alias, never a URL.",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "baseURL": {
+            "type": "string",
+            "pattern": "^https?://[^/?#@]+(/[^?#]*)?$",
+            "description": "An http or https URL without credentials, query or fragment."
+          },
+          "credentialFile": {
+            "type": "string",
+            "description": "File holding a bearer token. Empty means none."
+          },
+          "external": {
+            "type": "boolean",
+            "description": "The endpoint is outside the cluster. It must use https.",
+            "default": false
+          },
+          "timeout": {
+            "type": "string",
+            "pattern": "^([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))+$",
+            "description": "Whole-call timeout.",
+            "default": "120s"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "baseURL"
+        ]
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "apiVersion",
+    "kind",
+    "serving"
+  ]
+}
