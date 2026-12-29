@@ -1,0 +1,21 @@
+name: Feature request
+description: A change that would help you test a model on your traffic
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and where Shadow Lane falls short today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help
+      description: The behaviour you want. Check the roadmap in the README first.
+  - type: input
+    id: setup
+    attributes:
+      label: Your setup
+      description: Model server, request rate, share of streamed and tool-calling requests, and what you are comparing (model, quantization, prompt, flags).
