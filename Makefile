@@ -6,7 +6,7 @@ TEST_PG   := shadowlane-testpg
 TEST_DB   := postgres://postgres@127.0.0.1:55432/postgres
 
 .PHONY: build build-linux image test test-db-up test-db-down lint helm-lint check \
-        demo demo-down demo-local chaos bench goldens
+        demo demo-down demo-local demo-cpu chaos bench goldens
 
 build: ## Build bin/shadowlane for this machine
 	go build -trimpath -ldflags '$(LDFLAGS)' -o bin/shadowlane ./cmd/shadowlane
@@ -45,6 +45,9 @@ demo-down: ## Remove only the demo cluster; artifacts stay
 
 demo-local: build ## The same scenario as local processes, PostgreSQL in Docker
 	hack/demo-local.sh
+
+demo-cpu: build ## Real models on llama.cpp, two quantizations and a judge; downloads about 5.5 GB once
+	hack/demo-cpu.sh
 
 chaos: ## Stop the candidate, then PostgreSQL, under load (needs `make demo` first)
 	hack/chaos-kind.sh

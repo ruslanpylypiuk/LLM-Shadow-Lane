@@ -1,0 +1,22 @@
+# The A/A arm: the stable model answers each request a second time. Sampling
+# and judge noise are everything this run can find, so its regression rate is
+# the floor the candidate run has to clear.
+apiVersion: shadowlane.dev/v1alpha1
+kind: Run
+metadata: {name: cpu-aa}
+spec:
+  mode: shadow
+  traffic: synthetic
+  candidate:
+    endpoint: stable-eval
+    model: qwen2.5-1.5b-instruct
+    revision: qwen2.5-1.5b-instruct-q8_0
+  judge: {endpoint: judge, model: phi-4-mini-instruct-q4_k_m, maxOutputTokens: 64, structuredOutput: true}
+  limits:
+    deadline: 6h
+    maxMembers: 1000
+    concurrency: 1
+    requestsPerMinute: 600
+    maxOutputTokens: 256
+  prices: {revision: self-hosted}
+  seed: 42

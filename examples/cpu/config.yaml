@@ -1,0 +1,25 @@
+# Deployment config for `make demo-cpu`: real models on llama.cpp, on loopback.
+apiVersion: shadowlane.dev/v1alpha1
+kind: Config
+serving:
+  listen: 127.0.0.1:18080
+  adminListen: 127.0.0.1:19090
+  stable:
+    baseURL: http://127.0.0.1:18181
+    revision: qwen2.5-1.5b-instruct-q8_0
+  # llama.cpp reports token counts for a stream only when asked.
+  injectStreamUsage: true
+capture:
+  enabled: true
+  sampleFraction: 1
+  samplingSeed: 20261229
+worker:
+  adminListen: 127.0.0.1:19091
+  # One call at a time: three model servers share this machine's cores.
+  concurrency: 1
+  lease: 15m
+endpoints:
+  candidate-q4: {baseURL: http://127.0.0.1:18182, timeout: 10m}
+  # The A/A arm asks the stable server a second time.
+  stable-eval: {baseURL: http://127.0.0.1:18181, timeout: 10m}
+  judge: {baseURL: http://127.0.0.1:18183, timeout: 10m}

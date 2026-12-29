@@ -1,0 +1,28 @@
+# Stable is Qwen2.5-1.5B-Instruct at Q8_0. The candidate is the same model at
+# Q4_K_M: 41% smaller on disk, and the question is what that costs in answers.
+apiVersion: shadowlane.dev/v1alpha1
+kind: Run
+metadata: {name: cpu-shadow}
+spec:
+  mode: shadow
+  traffic: synthetic
+  candidate:
+    endpoint: candidate-q4
+    model: qwen2.5-1.5b-instruct
+    revision: qwen2.5-1.5b-instruct-q4_k_m
+  judge: {endpoint: judge, model: phi-4-mini-instruct-q4_k_m, maxOutputTokens: 64, structuredOutput: true}
+  limits:
+    deadline: 6h
+    maxMembers: 1000
+    concurrency: 1
+    requestsPerMinute: 600
+    maxOutputTokens: 256
+  # Self-hosted on CPU, so no per-token price is declared and the report has
+  # no cost comparison.
+  prices: {revision: self-hosted}
+  seed: 42
+  noiseFloorRun: cpu-aa
+  advisoryPolicy:
+    maxRegressionRate: 0.05
+    minCoverage: 0.90
+    minJudgeAgreement: 0.80

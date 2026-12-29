@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -80,6 +81,32 @@ func call(ctx context.Context, hc *http.Client, base string, c *fixture.Case) ca
 	return res
 }
 
+// requestCases reads up to n chat requests, one JSON object per line.
+func requestCases(path string, n int) ([]fixture.Case, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	var cases []fixture.Case
+	for i, line := range bytes.Split(data, []byte("\n")) {
+		if len(bytes.TrimSpace(line)) == 0 {
+			continue
+		}
+		if len(cases) == n {
+			break
+		}
+		req, _, err := chat.ParseRequest(line)
+		if err != nil {
+			return nil, fmt.Errorf("%s line %d: %w", path, i+1, err)
+		}
+		cases = append(cases, fixture.Case{ID: fmt.Sprintf("r-%03d", len(cases)), Request: *req})
+	}
+	if len(cases) == 0 {
+		return nil, fmt.Errorf("%s holds no requests", path)
+	}
+	return cases, nil
+}
+
 func runLoadgen(ctx context.Context, args []string) error {
 	c := newFlags("loadgen")
 	var (
@@ -89,6 +116,8 @@ func runLoadgen(ctx context.Context, args []string) error {
 		workers  = c.fs.Int("concurrency", 4, "parallel clients")
 		duration = c.fs.Duration("duration", 0, "keep cycling through the corpus this long instead of one pass")
 		jsonOut  = c.fs.Bool("json", false, "print the summary as JSON")
+		reqFile  = c.fs.String("requests", "", "send the chat requests in this JSON Lines file instead of the fixture corpus; answers are not compared with a reference")
+		timeout  = c.fs.Duration("timeout", 2*time.Minute, "client timeout per request")
 	)
 	if err := c.fs.Parse(args); err != nil {
 		return err
@@ -97,7 +126,14 @@ func runLoadgen(ctx context.Context, args []string) error {
 		return errors.New("usage: shadowlane loadgen --target <proxy URL>")
 	}
 	cases := fixture.Corpus(*seed, *n)
-	hc := &http.Client{Timeout: 2 * time.Minute}
+	refCheck := *reqFile == ""
+	if !refCheck {
+		var err error
+		if cases, err = requestCases(*reqFile, *n); err != nil {
+			return err
+		}
+	}
+	hc := &http.Client{Timeout: *timeout}
 	var (
 		mu                              sync.Mutex
 		sent, ok, altered, failed, strm int
@@ -117,7 +153,7 @@ func runLoadgen(ctx context.Context, args []string) error {
 					if firstErr == nil {
 						firstErr = fmt.Errorf("case %s: %w", cs.ID, r.Err)
 					}
-				case r.Altered:
+				case r.Altered && refCheck:
 					altered++
 				default:
 					ok++
@@ -151,7 +187,11 @@ feed:
 	if *jsonOut {
 		json.NewEncoder(c.fs.Output()).Encode(map[string]int{"sent": sent, "ok": ok, "altered": altered, "errors": failed, "streamed": strm}) //nolint:errcheck
 	}
-	fmt.Printf("sent %d · identical to the stable answer %d (%d streamed) · altered %d · client errors %d\n", sent, ok, strm, altered, failed)
+	if refCheck {
+		fmt.Printf("sent %d · identical to the stable answer %d (%d streamed) · altered %d · client errors %d\n", sent, ok, strm, altered, failed)
+	} else {
+		fmt.Printf("sent %d · complete answers %d (%d streamed) · client errors %d\n", sent, ok, strm, failed)
+	}
 	if firstErr != nil {
 		fmt.Println("first error:", firstErr)
 	}
