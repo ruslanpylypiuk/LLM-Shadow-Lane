@@ -1,0 +1,31 @@
+name: Bug report
+description: Something Shadow Lane does wrong that you can reproduce
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: The config, the run spec, and the steps. Remove credentials, hostnames and any prompt or answer text from real traffic.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Status and logs
+      description: "Output of `shadowlane status <run>` and `shadowlane report --run <run>`, and the relevant proxy or worker logs."
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shadow Lane commit, PostgreSQL version, and the model server in front of which it runs (vLLM, llama.cpp, a hosted API...).
+    validations:
+      required: true
