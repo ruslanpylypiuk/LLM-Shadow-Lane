@@ -6,7 +6,7 @@ TEST_PG   := shadowlane-testpg
 TEST_DB   := postgres://postgres@127.0.0.1:55432/postgres
 
 .PHONY: build build-linux image test test-db-up test-db-down lint helm-lint check \
-        demo demo-down demo-local demo-cpu chaos bench goldens
+        demo demo-down demo-local demo-cpu chaos bench goldens infra-check
 
 build: ## Build bin/shadowlane for this machine
 	go build -trimpath -ldflags '$(LDFLAGS)' -o bin/shadowlane ./cmd/shadowlane
@@ -58,3 +58,9 @@ bench: build test-db-up ## What the proxy adds to client TTFT, with the fault ma
 
 goldens: ## Regenerate the SciPy reference values for the statistics tests
 	uv run --with scipy==1.15.2 tools/gen_stats_goldens.py > internal/eval/testdata/stats_goldens.json
+
+infra-check: ## Format and validate the Terraform module and the Terragrunt example (needs terraform and terragrunt)
+	terraform fmt -check -recursive infra
+	terraform -chdir=infra/modules/shadowlane-aws init -backend=false -input=false >/dev/null
+	terraform -chdir=infra/modules/shadowlane-aws validate
+	cd infra/live/example && terragrunt hcl fmt --check && terragrunt hcl validate --log-level error

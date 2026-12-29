@@ -1,0 +1,48 @@
+# An Argo CD Application for the chart. Release shadowlane with this or with
+# `helm install`, never both for the same objects.
+#
+# Before applying: build and push the image (none is published yet), create
+# the database Secret named below, and replace every value marked CHANGE.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: shadowlane
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/ruslanpylypiuk/LLM-Shadow-Lane.git
+    targetRevision: main # CHANGE: pin a tag or a commit
+    path: charts/shadowlane
+    helm:
+      releaseName: shadowlane
+      valuesObject:
+        image:
+          repository: registry.example.com/shadowlane # CHANGE
+          tag: "0.1.0" # CHANGE
+        config:
+          serving:
+            stable:
+              baseURL: http://vllm.inference.svc:8000 # CHANGE
+              revision: my-model-q8 # CHANGE
+          capture:
+            enabled: false # turn on once the proxy is in the request path
+        database:
+          existingSecret: shadowlane-db # a Secret with key `url`
+        # The chart denies by default. Name the stable upstream, the candidate
+        # and judge servers, and the database.
+        networkPolicy:
+          proxyEgressTo:
+            - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: inference}}
+          workerEgressTo:
+            - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: inference}}
+          databaseEgressTo:
+            - ipBlock: {cidr: 10.40.0.0/19} # CHANGE: the database subnets
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: shadowlane
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+    # Sync is manual on purpose. The chart runs database migrations before
+    # each upgrade, and that should be a decision.

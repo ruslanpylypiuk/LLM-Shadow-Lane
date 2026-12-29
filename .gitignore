@@ -4,5 +4,7 @@
 *.out
 .env
 .terraform/
+# A reusable module does not pin providers for its callers.
+/infra/modules/**/.terraform.lock.hcl
 *.tfstate*
 .terragrunt-cache/
