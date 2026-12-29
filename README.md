@@ -46,7 +46,7 @@ Swapping a model, a quantization or a system prompt is cheap to do and hard to j
 ✅ **Honest about what it does not know -** A confidence interval on the regression rate, a noise floor from an A/A run, a funnel of what was never captured, and a verdict that can be `inconclusive` with the number of samples still needed.</br>
 ✅ **Bounded -** Every run has a finite member count, deadline and spend limit. Spend is reserved before each call, and a call is never sent twice.</br>
 
-**Status: v0.1 preview.** The pipeline works end to end on fixture servers, on a laptop and on kind. It has not been run against a real model yet, and the latency target is not demonstrated. The [roadmap](#roadmap) says what is built and what is not.
+**Status: v0.1 preview.** The pipeline works end to end on fixture servers, on a laptop and on kind. It has not been run against a real model yet, and the latency target has been measured on one machine only. The [roadmap](#roadmap) says what is built and what is not.
 
 &nbsp;
 
@@ -76,7 +76,20 @@ Swapping a model, a quantization or a system prompt is cheap to do and hard to j
 | Answers that differed from the stable answer | **0** |
 | Captures dropped | 3,803 by the open circuit breaker, 42 store errors, 341 with no free slot, all counted |
 
-**Proxy latency: not demonstrated** ([raw numbers](docs/results/bench-loaded-vm.json)). The target is under 2 ms added to p95 time to first token. `make bench` measures client-side time to first token directly, through the proxy with capture off, with capture on, and with the store hung, failing or out of slots. The only run so far was on a shared 4-vCPU VM whose load average was between 18 and 28 from unrelated work, and it is too noisy to support a claim: the p95 of *direct* access moved between 24 ms and 45 ms across repetitions. In its three calmer repetitions capture-on was 0.4 to 3.7 ms slower than capture-off at p50 and 8 to 18 ms slower at p95, with PostgreSQL on the same four cores. That is above the target, and this run cannot separate the proxy's share from the machine's. No condition produced a client error or an altered answer. This needs a quiet machine.
+**Proxy latency** ([10,000-call run](docs/results/bench-quiet-vm-10k.json), [2,000-call run](docs/results/bench-quiet-vm-2k.json)). The target is under 2 ms added to p95 time to first token. `make bench` sends streamed calls at 200 per second to a scripted upstream that answers its first token after 20 ms, and measures time to first token at the client: directly, through the proxy with capture off, with capture at 100%, and with the store hung, down or out of slots. Conditions are interleaved and repeated five times. Two runs on a 4-vCPU cloud VM (Xeon 2.2 GHz, KVM), with the client, the upstream, the proxy and PostgreSQL all on those four cores:
+
+| Client time to first token, p95 | 2,000 calls x 5 | 10,000 calls x 5 |
+|---|---:|---:|
+| Direct, median of repetitions | 21.63 ms | 21.79 ms |
+| Proxy with capture off, added over direct | +0.18 ms | +0.55 ms |
+| Proxy with capture at 100%, added over direct | +0.50 ms | +1.18 ms |
+| Capture on against capture off, worst undisturbed repetition | **+0.70 ms** | **+0.64 ms** |
+| Store hung, down or out of slots, added over direct | +0.23 to +0.32 ms | +0.55 to +0.68 ms |
+| Client errors and altered answers, all conditions | 0 | 0 |
+
+In 9 of the 10 repetitions capture added at most 0.70 ms at p95 over the proxy without capture, and the proxy with capture added at most 1.21 ms over direct access. The tenth, in the longer run, was hit by other work on the VM: capture-off read 80.6 ms and capture-on 66.8 ms at p95 while direct access in the same repetition read 21.8 ms, so that repetition says nothing about capture either way and is left in the published numbers. One store-down repetition of the same run shows a similar spike (37 ms).
+
+What this does not show: everything shares one machine and talks over loopback, the upstream is scripted, and the rate is far below saturation. A run with the client, the proxy and the model server on separate hosts is still to do. An [earlier run](docs/results/bench-loaded-vm.json) on the same VM while its load average was 18 to 28 is kept for contrast: there the p95 of direct access itself moved between 24 and 45 ms.
 
 What the tests and the demo found on the way:
 
@@ -221,7 +234,8 @@ The report shows what it does not know. It has a capture funnel by request size 
 - [x] **Helm chart and kind demo.** NetworkPolicies, fault-injection script. The NetworkPolicy block was observed in the demo
 - [ ] **Golden set review.** The calibration set has 30 hand-written pairs with draft labels that no person has reviewed, and 120 generated pairs. Reports flag this
 - [ ] **A real model on either side.** `make demo-cpu`, two quantizations of a small model on llama.cpp, is not built
-- [ ] **Latency proof.** A `make bench` run on a quiet machine. The under-2 ms claim stays out until then
+- [x] **Latency on one machine.** Capture adds under 1 ms to p95 time to first token in 9 of 10 repetitions, with everything on one 4-vCPU VM
+- [ ] **Latency across hosts.** The same benchmark with the client, the proxy and the model server on separate machines
 - [ ] **Hands-on comparison** with LiteLLM Lens and EvalShift. So far both were only read about
 - [ ] **OpenTelemetry spans and a Grafana dashboard.** Prometheus metrics are built
 - [ ] **Terraform module, Terragrunt stack for AWS, Argo CD application**
@@ -249,7 +263,7 @@ Shadow Lane does not serve candidate answers, shift traffic or promote anything.
 | [Decisions](docs/decisions.md) | How two independent plans were merged, and which side each choice came from |
 | [Source plans](docs/plans) | The two plans as they were written |
 | [Report schema](schemas/report.v1.schema.json) | `shadowlane.report/v1`, the contract a release gate reads, with a [valid example](schemas/examples/report.valid.json) |
-| [Results](docs/results) | The demo log, the fault-injection log, the benchmark numbers, and the reports the demo produced |
+| [Results](docs/results) | The demo log, the fault-injection log, the three benchmark runs, and the reports the demo produced |
 | [Run specs](examples/runs) | A shadow run, an A/A run and a replay |
 | [Chart values](charts/shadowlane/values.yaml) | Every Helm value, and [the demo's](charts/shadowlane/values-demo.yaml) |
 | [Golden set](internal/eval/golden/v1/README.md) | The labelled pairs the judge is calibrated on, and their review state |

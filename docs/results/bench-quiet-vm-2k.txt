@@ -1,0 +1,11 @@
+4 CPUs · linux/amd64 · go1.27.5 · 2000 calls x 5 reps per condition at 200/s · upstream TTFT 20ms, token interval 2ms
+
+condition           p50 ms    p95 ms    p99 ms   added p95 ms (median, range) errors/altered
+direct               20.75     21.63     22.62    +0.00 (+0.00 to +0.00)            0/0
+capture_off          20.93     21.83     22.05    +0.18 (+0.14 to +1.14)            0/0
+capture_on           20.99     22.13     23.68    +0.50 (+0.16 to +1.15)            0/0
+store_hung           20.92     21.87     23.58    +0.23 (+0.13 to +1.32)            0/0
+store_down           20.93     21.86     22.81    +0.23 (+0.08 to +1.26)            0/0
+slots_exhausted      20.94     21.91     22.58    +0.32 (+0.14 to +1.58)            0/0
+
+TTFT is measured at the client. Added p95 compares each condition with direct access in the same repetition.
