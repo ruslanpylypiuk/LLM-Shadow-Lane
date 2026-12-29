@@ -1,0 +1,39 @@
+# `make demo`: everything in one namespace, no GPU, no API key, no model.
+image:
+  repository: shadowlane
+  tag: demo
+  pullPolicy: Never
+
+config:
+  serving:
+    stable:
+      baseURL: http://shadowlane-fixture-stable:8080
+      revision: fixture-stable
+  capture:
+    enabled: true
+    sampleFraction: 1
+    samplingSeed: 20261229
+  worker:
+    concurrency: 4
+  endpoints:
+    candidate: {baseURL: "http://shadowlane-fixture-candidate:8080", timeout: 5s}
+    candidate-fixed: {baseURL: "http://shadowlane-fixture-fixed:8080", timeout: 5s}
+    stable-eval: {baseURL: "http://shadowlane-fixture-fixed:8080", timeout: 5s}
+    judge: {baseURL: "http://shadowlane-fixture-judge:8080", timeout: 5s}
+
+migration:
+  hook: false
+
+networkPolicy:
+  proxyEgressTo:
+    - podSelector: {matchLabels: {shadowlane.dev/fixture: stable}}
+  # The tripwire is deliberately missing: the worker must not reach it.
+  workerEgressTo:
+    - podSelector: {matchLabels: {shadowlane.dev/inference: "true"}}
+  databaseEgressTo:
+    - podSelector: {matchLabels: {app.kubernetes.io/component: postgres}}
+
+demo:
+  enabled: true
+  candidateFaults: "c-017=bad_json,c-052=wrong_tool_arg,c-088=truncate,c-125=destructive_tool,c-140=http_500"
+  candidateFaultRate: 0.03

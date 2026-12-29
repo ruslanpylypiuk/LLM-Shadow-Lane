@@ -1,0 +1,75 @@
+{{- if .Values.demo.enabled }}
+{{- $name := include "shadowlane.name" . -}}
+{{- $secretName := printf "%s-demo-database" $name -}}
+{{- /* The password is generated at install and kept across upgrades. */ -}}
+{{- $password := randAlphaNum 24 -}}
+{{- with lookup "v1" "Secret" .Release.Namespace $secretName }}
+{{- $password = index .data "password" | b64dec }}
+{{- end }}
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $secretName }}
+  labels: {{- include "shadowlane.labels" . | nindent 4 }}
+stringData:
+  password: {{ $password | quote }}
+  url: {{ printf "postgres://postgres:%s@%s-postgres:5432/shadowlane" $password $name | quote }}
+---
+# Disposable: emptyDir storage. Deleting the pod deletes every trace.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-postgres
+  labels:
+    {{- include "shadowlane.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postgres
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels:
+      {{- include "shadowlane.selector" . | nindent 6 }}
+      app.kubernetes.io/component: postgres
+  template:
+    metadata:
+      labels:
+        {{- include "shadowlane.selector" . | nindent 8 }}
+        app.kubernetes.io/component: postgres
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: postgres
+          image: {{ .Values.demo.postgresImage }}
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: POSTGRES_DB, value: shadowlane}
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: {{ $secretName }}, key: password}
+            - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+          ports:
+            - {name: postgres, containerPort: 5432}
+          readinessProbe:
+            exec: {command: [pg_isready, -U, postgres, -d, shadowlane]}
+            periodSeconds: 3
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/postgresql/data}
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-postgres
+  labels: {{- include "shadowlane.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "shadowlane.selector" . | nindent 4 }}
+    app.kubernetes.io/component: postgres
+  ports:
+    - {name: postgres, port: 5432, targetPort: postgres}
+{{- end }}

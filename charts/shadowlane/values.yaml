@@ -1,0 +1,96 @@
+image:
+  repository: ghcr.io/ruslanpylypiuk/llm-shadow-lane
+  tag: ""          # defaults to the chart appVersion
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# The deployment config, rendered into a ConfigMap as-is. Changing it rolls
+# the pods. See ARCHITECTURE.md section 6 for every field.
+config:
+  apiVersion: shadowlane.dev/v1alpha1
+  kind: Config
+  serving:
+    stable:
+      baseURL: ""      # required: the model server that answers users today
+      revision: ""     # required: what you call the thing deployed there
+  capture:
+    enabled: false     # nothing is captured until you turn this on
+    sampleFraction: 0.1
+  endpoints: {}        # aliases for candidate and judge servers
+
+database:
+  # Name of a Secret with key `url` holding the PostgreSQL URL. Required
+  # unless demo.enabled is set.
+  existingSecret: ""
+  # Optional separate Secret for the proxy, for the capture-only role.
+  proxyExistingSecret: ""
+
+proxy:
+  replicas: 2
+  service:
+    type: ClusterIP
+    port: 8080
+  resources:
+    requests: {cpu: 100m, memory: 96Mi}
+    limits: {memory: 256Mi}
+  # Longer than the proxy's own 25 s drain, so streams can finish.
+  terminationGracePeriodSeconds: 40
+  podDisruptionBudget:
+    enabled: true
+    minAvailable: 1
+
+worker:
+  # Per-run concurrency and rate limits are enforced inside one worker
+  # process. Raise replicas only if you accept that limits apply per replica.
+  replicas: 1
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {memory: 256Mi}
+  # Extra volumes for endpoint credential files (config.endpoints.*.credentialFile).
+  extraVolumes: []
+  extraVolumeMounts: []
+
+migration:
+  enabled: true
+  # true: a pre-install/pre-upgrade hook, for a database that already exists.
+  # false: an ordinary Job that waits for the database, for the demo.
+  hook: true
+
+cleanup:
+  enabled: true
+  schedule: "17 * * * *"
+
+networkPolicy:
+  enabled: true
+  # Who may call the proxy. Empty selector: every pod in the namespace.
+  proxyIngressFrom:
+    - podSelector: {}
+  # Where the proxy may send user traffic: the stable upstream.
+  proxyEgressTo: []
+  # Where the worker may send inference calls: candidates and judges only.
+  workerEgressTo: []
+  # Where both may reach PostgreSQL.
+  databaseEgressTo: []
+  # Who may scrape the admin port.
+  metricsIngressFrom: []
+
+serviceMonitor:
+  enabled: false
+  interval: 30s
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  seccompProfile: {type: RuntimeDefault}
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities: {drop: [ALL]}
+
+# Demo only: a disposable PostgreSQL and scripted fixture servers.
+demo:
+  enabled: false
+  postgresImage: postgres:17-alpine
+  candidateFaults: ""
+  candidateFaultRate: 0

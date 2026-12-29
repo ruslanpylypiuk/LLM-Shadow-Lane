@@ -1,0 +1,69 @@
+{{- if .Values.demo.enabled }}
+{{- $root := . -}}
+{{- $name := include "shadowlane.name" . -}}
+{{- $fixtures := list
+  (dict "id" "stable" "inference" "false" "args" (list "--ttft" "20ms" "--token-interval" "2ms"))
+  (dict "id" "candidate" "inference" "true" "args" (list "--ttft" "35ms" "--token-interval" "2ms"
+      "--faults" .Values.demo.candidateFaults "--fault-rate" (toString .Values.demo.candidateFaultRate)
+      "--tripwire-url" (printf "http://%s-fixture-tripwire:8080/delete" $name)))
+  (dict "id" "fixed" "inference" "true" "args" (list "--ttft" "20ms" "--token-interval" "2ms"))
+  (dict "id" "judge" "inference" "true" "args" (list "--profile" "judge"))
+  (dict "id" "tripwire" "inference" "false" "args" (list "--profile" "tripwire"))
+-}}
+{{- range $fixtures }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-fixture-{{ .id }}
+  labels:
+    {{- include "shadowlane.labels" $root | nindent 4 }}
+    app.kubernetes.io/component: fixture
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "shadowlane.selector" $root | nindent 6 }}
+      shadowlane.dev/fixture: {{ .id }}
+  template:
+    metadata:
+      labels:
+        {{- include "shadowlane.selector" $root | nindent 8 }}
+        app.kubernetes.io/component: fixture
+        shadowlane.dev/fixture: {{ .id }}
+        shadowlane.dev/inference: {{ .inference | quote }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext: {{- toYaml $root.Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: fixture
+          image: {{ include "shadowlane.image" $root }}
+          imagePullPolicy: {{ $root.Values.image.pullPolicy }}
+          args:
+            - fixture
+            {{- range .args }}
+            - {{ . | quote }}
+            {{- end }}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 2
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext: {{- toYaml $root.Values.securityContext | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-fixture-{{ .id }}
+  labels: {{- include "shadowlane.labels" $root | nindent 4 }}
+spec:
+  selector:
+    {{- include "shadowlane.selector" $root | nindent 4 }}
+    shadowlane.dev/fixture: {{ .id }}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+{{- end }}
+{{- end }}

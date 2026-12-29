@@ -1,0 +1,91 @@
+{{- $name := include "shadowlane.name" . -}}
+{{- $secret := .Values.database.proxyExistingSecret | default (include "shadowlane.databaseSecret" .) -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}-proxy
+  labels:
+    {{- include "shadowlane.labels" . | nindent 4 }}
+    app.kubernetes.io/component: proxy
+spec:
+  replicas: {{ .Values.proxy.replicas }}
+  selector:
+    matchLabels:
+      {{- include "shadowlane.selector" . | nindent 6 }}
+      app.kubernetes.io/component: proxy
+  strategy:
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  template:
+    metadata:
+      labels:
+        {{- include "shadowlane.selector" . | nindent 8 }}
+        app.kubernetes.io/component: proxy
+      annotations:
+        checksum/config: {{ toYaml .Values.config | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: {{ .Values.proxy.terminationGracePeriodSeconds }}
+      securityContext: {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets: {{- toYaml . | nindent 8 }}
+      {{- end }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "shadowlane.selector" . | nindent 14 }}
+              app.kubernetes.io/component: proxy
+      containers:
+        - name: proxy
+          image: {{ include "shadowlane.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: [proxy]
+          env: {{- include "shadowlane.env" (dict "secret" $secret) | nindent 12 }}
+          ports:
+            - {name: http, containerPort: 8080}
+            - {name: admin, containerPort: 9090}
+          readinessProbe:
+            httpGet: {path: /readyz, port: admin}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /healthz, port: admin}
+            periodSeconds: 10
+          resources: {{- toYaml .Values.proxy.resources | nindent 12 }}
+          securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
+          volumeMounts:
+            - {name: config, mountPath: /etc/shadowlane, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: {{ $name }}-config}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}-proxy
+  labels:
+    {{- include "shadowlane.labels" . | nindent 4 }}
+    app.kubernetes.io/component: proxy
+spec:
+  type: {{ .Values.proxy.service.type }}
+  selector:
+    {{- include "shadowlane.selector" . | nindent 4 }}
+    app.kubernetes.io/component: proxy
+  ports:
+    - {name: http, port: {{ .Values.proxy.service.port }}, targetPort: http}
+    - {name: admin, port: 9090, targetPort: admin}
+{{- if and .Values.proxy.podDisruptionBudget.enabled (gt (int .Values.proxy.replicas) 1) }}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: {{ $name }}-proxy
+  labels: {{- include "shadowlane.labels" . | nindent 4 }}
+spec:
+  minAvailable: {{ .Values.proxy.podDisruptionBudget.minAvailable }}
+  selector:
+    matchLabels:
+      {{- include "shadowlane.selector" . | nindent 6 }}
+      app.kubernetes.io/component: proxy
+{{- end }}

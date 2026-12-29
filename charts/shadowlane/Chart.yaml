@@ -1,0 +1,8 @@
+apiVersion: v2
+name: shadowlane
+description: Test a new LLM on real traffic without any user seeing it. Inline capture proxy, shadow and replay worker, evidence report.
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+kubeVersion: ">=1.29.0-0"
+keywords: [llm, shadow, replay, evaluation, proxy]

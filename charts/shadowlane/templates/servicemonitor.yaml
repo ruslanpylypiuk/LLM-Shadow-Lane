@@ -1,0 +1,13 @@
+{{- if .Values.serviceMonitor.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: {{ include "shadowlane.name" . }}
+  labels: {{- include "shadowlane.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels: {{- include "shadowlane.selector" . | nindent 6 }}
+  podMetricsEndpoints:
+    - port: admin
+      interval: {{ .Values.serviceMonitor.interval }}
+{{- end }}

@@ -1,0 +1,88 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $name := include "shadowlane.name" . -}}
+# The proxy talks to the stable upstream and the database. It has no route to
+# a candidate or a judge.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-proxy
+  labels: {{- include "shadowlane.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "shadowlane.selector" . | nindent 6 }}
+      app.kubernetes.io/component: proxy
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: {{- toYaml .Values.networkPolicy.proxyIngressFrom | nindent 8 }}
+      ports:
+        - {protocol: TCP, port: 8080}
+    {{- with .Values.networkPolicy.metricsIngressFrom }}
+    - from: {{- toYaml . | nindent 8 }}
+      ports:
+        - {protocol: TCP, port: 9090}
+    {{- end }}
+  egress:
+    {{- include "shadowlane.dnsEgress" . | nindent 4 }}
+    {{- with .Values.networkPolicy.proxyEgressTo }}
+    - to: {{- toYaml . | nindent 8 }}
+    {{- end }}
+    {{- with .Values.networkPolicy.databaseEgressTo }}
+    - to: {{- toYaml . | nindent 8 }}
+      ports:
+        - {protocol: TCP, port: 5432}
+    {{- end }}
+---
+# The worker reaches the database and the approved inference endpoints, and
+# nothing else: a candidate answer that names a URL cannot make it fetch one.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-worker
+  labels: {{- include "shadowlane.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "shadowlane.selector" . | nindent 6 }}
+      app.kubernetes.io/component: worker
+  policyTypes: [Ingress, Egress]
+  ingress:
+    {{- with .Values.networkPolicy.metricsIngressFrom }}
+    - from: {{- toYaml . | nindent 8 }}
+      ports:
+        - {protocol: TCP, port: 9090}
+    {{- else }}
+    []
+    {{- end }}
+  egress:
+    {{- include "shadowlane.dnsEgress" . | nindent 4 }}
+    {{- with .Values.networkPolicy.workerEgressTo }}
+    - to: {{- toYaml . | nindent 8 }}
+    {{- end }}
+    {{- with .Values.networkPolicy.databaseEgressTo }}
+    - to: {{- toYaml . | nindent 8 }}
+      ports:
+        - {protocol: TCP, port: 5432}
+    {{- end }}
+---
+# The migration Job and the cleanup CronJob reach the database only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ $name }}-jobs
+  labels: {{- include "shadowlane.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/instance, operator: In, values: [{{ .Release.Name | quote }}]}
+      - {key: app.kubernetes.io/component, operator: In, values: [migrate, cleanup]}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    {{- include "shadowlane.dnsEgress" . | nindent 4 }}
+    {{- with .Values.networkPolicy.databaseEgressTo }}
+    - to: {{- toYaml . | nindent 8 }}
+      ports:
+        - {protocol: TCP, port: 5432}
+    {{- end }}
+{{- end }}

@@ -1,0 +1,11 @@
+{{- if not .Values.config.serving.stable.baseURL }}
+{{- fail "config.serving.stable.baseURL is required" }}
+{{- end }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "shadowlane.name" . }}-config
+  labels: {{- include "shadowlane.labels" . | nindent 4 }}
+data:
+  config.yaml: |
+    {{- toYaml .Values.config | nindent 4 }}
