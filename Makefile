@@ -20,7 +20,7 @@ image: build-linux ## Build the container image
 test-db-up: ## Start a throwaway PostgreSQL for the integration tests
 	@docker inspect $(TEST_PG) >/dev/null 2>&1 || \
 	  docker run -d --name $(TEST_PG) -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1:55432:5432 postgres:17-alpine >/dev/null
-	@until docker exec $(TEST_PG) pg_isready -U postgres >/dev/null 2>&1; do sleep 1; done
+	@until docker exec $(TEST_PG) pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
 
 test-db-down:
 	-docker rm -f $(TEST_PG)
