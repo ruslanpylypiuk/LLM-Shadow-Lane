@@ -445,5 +445,5 @@ func (w *Worker) process(ctx context.Context, l *store.Lease, rs *runState, m *s
 
 // JudgeRequestFor builds one blind comparison for a run's judge.
 func JudgeRequestFor(j *config.Judge, task *chat.Request, a, b chat.Answer) *chat.Request {
-	return eval.JudgeRequest(j.Model, j.RubricText, task, a, b, j.MaxOutputTokens)
+	return eval.JudgeRequest(j.Model, j.RubricText, task, a, b, j.MaxOutputTokens, j.StructuredOutput)
 }

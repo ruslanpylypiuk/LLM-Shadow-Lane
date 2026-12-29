@@ -72,10 +72,28 @@ Reply with one JSON object and nothing else:
 {"choice": "A" | "B" | "tie" | "abstain", "reasons": [zero or more of ` + `"incorrect", "incomplete", "off_topic", "format", "refusal", "language", "tool_arguments", "other"` + `]}
 "reasons" describes what is wrong with the answer you did not choose.`
 
+// verdictFormat is the judge reply as an OpenAI response_format.
+var verdictFormat = chat.Marshal(map[string]any{
+	"type": "json_schema",
+	"json_schema": map[string]any{
+		"name": "verdict", "strict": true,
+		"schema": map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"choice":  map[string]any{"type": "string", "enum": []string{"A", "B", "tie", "abstain"}},
+				"reasons": map[string]any{"type": "array", "items": map[string]any{"type": "string", "enum": ReasonCodes}},
+			},
+			"required":             []string{"choice", "reasons"},
+			"additionalProperties": false,
+		},
+	},
+})
+
 // JudgeRequest builds the blind comparison. The judge sees the task, the
 // declared tools as quoted text, and two anonymous answers. It is given no
-// tools, no model names, no prices and no timings.
-func JudgeRequest(model, rubric string, task *chat.Request, a, b chat.Answer, maxTokens int) *chat.Request {
+// tools, no model names, no prices and no timings. With structured set, the
+// server is asked to constrain the reply to the verdict schema.
+func JudgeRequest(model, rubric string, task *chat.Request, a, b chat.Answer, maxTokens int, structured bool) *chat.Request {
 	var user strings.Builder
 	fmt.Fprintf(&user, "<task>\n%s</task>\n", quote(RenderTask(task)))
 	if len(task.Tools) > 0 {
@@ -84,7 +102,7 @@ func JudgeRequest(model, rubric string, task *chat.Request, a, b chat.Answer, ma
 	fmt.Fprintf(&user, "<answer_a>\n%s\n</answer_a>\n<answer_b>\n%s\n</answer_b>\n\n%s",
 		quote(chat.Render(a)), quote(chat.Render(b)), judgeInstruction)
 	zero := 0.0
-	return &chat.Request{
+	req := &chat.Request{
 		Model: model,
 		Messages: []chat.Message{
 			{Role: "system", Content: chat.Content{Text: rubric}},
@@ -93,6 +111,10 @@ func JudgeRequest(model, rubric string, task *chat.Request, a, b chat.Answer, ma
 		Temperature: &zero,
 		MaxTokens:   &maxTokens,
 	}
+	if structured {
+		req.ResponseFormat = verdictFormat
+	}
+	return req
 }
 
 // JudgeResult is one judge call normalized to the arms.

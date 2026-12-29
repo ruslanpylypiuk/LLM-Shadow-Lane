@@ -147,6 +147,7 @@
         "traffic": {
           "enum": [
             "real",
+            "synthetic",
             "fixture"
           ]
         },

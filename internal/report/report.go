@@ -681,8 +681,11 @@ func Compute(in Input) (*Report, error) {
 	if o.Evaluated() == 0 {
 		warn("No pair was evaluated, so there is no regression rate.")
 	}
-	if s.Traffic == "fixture" {
+	switch s.Traffic {
+	case "fixture":
 		warn("Fixture traffic and scripted models: this report proves the pipeline works and says nothing about any real model.")
+	case "synthetic":
+		warn("Generated requests against real models: this report describes these models on this workload, not on anyone's production traffic.")
 	}
 	if n := o.Reasons["unresolved/no_judge"]; n > 0 {
 		warn("%d pairs differ without breaking a contract and were not judged because the run has no judge.", n)

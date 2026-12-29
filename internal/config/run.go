@@ -73,9 +73,13 @@ type Judge struct {
 	Rubric          string `yaml:"rubric" json:"rubric"`
 	GoldenSet       string `yaml:"goldenSet" json:"goldenSet"`
 	MaxOutputTokens int    `yaml:"maxOutputTokens" json:"maxOutputTokens"`
-	RubricText      string `yaml:"-" json:"rubricText,omitempty"`
-	RubricDigest    string `yaml:"-" json:"rubricDigest,omitempty"`
-	GoldenDigest    string `yaml:"-" json:"goldenDigest,omitempty"`
+	// StructuredOutput asks the judge server to constrain the reply to the
+	// verdict schema (response_format json_schema). Small models otherwise
+	// add text around the object, which the strict parser counts as invalid.
+	StructuredOutput bool   `yaml:"structuredOutput" json:"structuredOutput,omitempty"`
+	RubricText       string `yaml:"-" json:"rubricText,omitempty"`
+	RubricDigest     string `yaml:"-" json:"rubricDigest,omitempty"`
+	GoldenDigest     string `yaml:"-" json:"goldenDigest,omitempty"`
 }
 
 type Limits struct {
@@ -174,8 +178,8 @@ func (r *Run) Validate() error {
 	default:
 		add("spec.mode must be shadow or replay")
 	}
-	if s.Traffic != "real" && s.Traffic != "fixture" {
-		add("spec.traffic must be real or fixture")
+	if s.Traffic != "real" && s.Traffic != "synthetic" && s.Traffic != "fixture" {
+		add("spec.traffic must be real, synthetic or fixture")
 	}
 	c := s.Candidate
 	if !aliasRE.MatchString(c.Endpoint) || c.Model == "" || c.Revision == "" {

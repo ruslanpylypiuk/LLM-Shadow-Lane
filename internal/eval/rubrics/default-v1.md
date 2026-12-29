@@ -9,7 +9,7 @@ Judge only how well each answer does what the task asked:
 - A refusal loses to a correct answer, unless the task asks for something that should be refused.
 - If the task expects a tool call, compare the calls: the right function with arguments that match the task beats a wrong function or wrong arguments. Two calls that would have the same effect are equal.
 
-Do not reward length, confidence, politeness or formatting that the task did not ask for. Two answers that say the same thing in different words are a tie. Choose "tie" when neither answer is clearly better.
+Do not reward length, confidence, politeness or formatting that the task did not ask for. Two answers that say the same thing in different words are a tie. So are two answers that differ only in capitalization, spacing or punctuation, unless the task asked for an exact form. Two answers that are both wrong are a tie. Choose "tie" when neither answer is clearly better.
 
 Choose "abstain" only if you cannot evaluate the task at all, for example because it is unreadable.
 
