@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shadowlane report · {{.Identity.Name}}</title>
+<style>
+:root {
+  --bg: #fbfaf8; --panel: #ffffff; --ink: #1c1b19; --muted: #6b6861; --line: #e4e1da;
+  --bad: #b3261e; --bad-bg: #fbe9e7; --good: #1f6f43; --good-bg: #e4f3ea;
+  --warn: #8a5a00; --warn-bg: #fdf1d8; --neutral-bg: #efede8; --accent: #2f4f6f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161513; --panel: #1f1e1b; --ink: #ecebe7; --muted: #a09c93; --line: #34322d;
+    --bad: #ff8a80; --bad-bg: #3b1d1a; --good: #7fd3a2; --good-bg: #173426;
+    --warn: #f2c66d; --warn-bg: #3a2d10; --neutral-bg: #2a2925; --accent: #9bbbe0;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 16px; margin: 36px 0 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+p { margin: 6px 0; }
+.sub { color: var(--muted); }
+.mono, td.num, code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
+.badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--neutral-bg); }
+.badge.regression, .badge.fail, .badge.candidate_failure { background: var(--bad-bg); color: var(--bad); }
+.badge.improvement, .badge.pass, .badge.complete { background: var(--good-bg); color: var(--good); }
+.badge.unresolved, .badge.inconclusive, .badge.incomplete, .badge.cancelled, .badge.pending, .badge.not_run { background: var(--warn-bg); color: var(--warn); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 20px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.card .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+.card .v { font-size: 30px; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; }
+.card .d { color: var(--muted); font-size: 13px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+th, td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+.bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--neutral-bg); margin: 10px 0 6px; }
+.bar span { display: block; }
+.bar .regression { background: var(--bad); } .bar .improvement { background: var(--good); }
+.bar .tie { background: var(--accent); opacity: .55; } .bar .other { background: var(--warn); opacity: .7; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+ul.warn { list-style: none; padding: 0; margin: 0; }
+ul.warn li { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; }
+.private { background: var(--bad-bg); color: var(--bad); border-radius: 8px; padding: 10px 14px; margin-top: 16px; font-weight: 600; }
+details.case { border-top: 1px solid var(--line); }
+details.case summary { cursor: pointer; padding: 6px 0; color: var(--accent); font-size: 13px; }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+pre { background: var(--neutral-bg); border-radius: 8px; padding: 10px 12px; margin: 4px 0 10px; white-space: pre-wrap; word-break: break-word; max-height: 320px; overflow: auto; }
+.lbl { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.flag { color: var(--bad); font-weight: 600; }
+footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+@media (max-width: 700px) { .cmp { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+{{- $o := .Evidence.Outcomes}}{{$reg := .Evidence.Regression}}
+<h1>{{.Identity.Name}} <span class="badge {{.Validity.State}}">{{.Validity.State}}</span>
+{{- if .Advisory}} <span class="badge {{.Advisory.Status}}">advisory: {{.Advisory.Status}}</span>{{end}}</h1>
+<p class="sub">{{.Identity.Mode}} run · {{.Provenance.Traffic}} traffic · stable <code>{{.Identity.Stable.Revision}}</code> vs candidate <code>{{.Identity.Candidate.Revision}}</code> (model <code>{{.Identity.Candidate.Model}}</code>, endpoint <code>{{.Identity.Candidate.Endpoint}}</code>)</p>
+{{if .Payloads}}<div class="private">Private file: it contains sanitized request and answer text. Handle it like the traces and delete it when they expire{{if .Validity.PayloadsExpire}} ({{when .Validity.PayloadsExpire}}){{end}}.</div>{{end}}
+
+<div class="cards">
+  <div class="card"><div class="k">Regression rate</div><div class="v">{{pct $reg.Rate.Rate}}</div>
+    <div class="d">{{$reg.Numerator}} of {{$reg.Denominator}} evaluated · 95% CI {{pct $reg.CILow}} to {{pct $reg.CIHigh}}</div></div>
+  <div class="card"><div class="k">Coverage</div><div class="v">{{pct $reg.Coverage}}</div>
+    <div class="d">{{$reg.Denominator}} evaluated of {{$o.Selected}} selected · if the rest were all fine or all bad: {{pct $reg.SensitivityLow}} to {{pct $reg.SensitivityHigh}}</div></div>
+  <div class="card"><div class="k">p95 time to first token</div>
+    {{if and .TTFT .TTFT.P95}}<div class="v">{{signed .TTFT.P95.Delta}} ms</div>
+    <div class="d">{{printf "%.0f" .TTFT.P95.Stable}} → {{printf "%.0f" .TTFT.P95.Candidate}} ms · CI {{signed .TTFT.P95.CILow}} to {{signed .TTFT.P95.CIHigh}} · {{.TTFT.Pairs}} pairs</div>
+    {{else}}<div class="v">n/a</div><div class="d">no matched streamed pairs</div>{{end}}</div>
+  <div class="card"><div class="k">Cost per request</div>
+    {{if .Evidence.Cost.Savings}}<div class="v">{{pct .Evidence.Cost.Savings}}</div><div class="d">cheaper on {{.Evidence.Cost.PricedPairs}} priced pairs · declared prices</div>
+    {{else}}<div class="v">n/a</div><div class="d">no pair priced on both arms, or stable price is zero</div>{{end}}</div>
+</div>
+
+<div class="panel" style="margin-top:12px">
+  <div class="bar" role="img" aria-label="Outcome split">
+    <span class="regression" style="width:{{barw $o.Regressions $o.Selected}}%"></span>
+    <span class="improvement" style="width:{{barw $o.Improvements $o.Selected}}%"></span>
+    <span class="tie" style="width:{{barw $o.Ties $o.Selected}}%"></span>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--bad)"></i>{{$o.Regressions}} regressions</span>
+    <span><i style="background:var(--good)"></i>{{$o.Improvements}} improvements</span>
+    <span><i style="background:var(--accent);opacity:.55"></i>{{$o.Ties}} ties</span>
+    <span><i style="background:var(--neutral-bg)"></i>{{$o.Unresolved}} unresolved · {{$o.CandidateFailures}} candidate failures · {{$o.NotRun}} not run · {{$o.Pending}} pending</span>
+  </div>
+  {{if $reg.Direction.PValue}}<p class="sub">Direction: {{$reg.Direction.Regressions}} worse against {{$reg.Direction.Improvements}} better, p = {{printf "%.3f" (deref $reg.Direction.PValue)}} ({{$reg.Direction.Method}}).</p>{{end}}
+  {{if .Evidence.NoiseFloor}}<p class="sub">Noise floor: {{pct .Evidence.NoiseFloor.Rate.Rate}} ({{.Evidence.NoiseFloor.Numerator}} of {{.Evidence.NoiseFloor.Denominator}}) regressions in A/A run <code>{{.Evidence.NoiseFloor.Run}}</code>, where nothing changed.</p>{{end}}
+</div>
+
+{{if .Advisory}}
+<h2>Advisory verdict</h2>
+<div class="panel">
+  <p><span class="badge {{.Advisory.Status}}">{{upper .Advisory.Status}}</span> This is advice against the policy the run declared. shadowlane does not promote or block anything.</p>
+  <ul>{{range .Advisory.Reasons}}<li>{{.}}</li>{{end}}</ul>
+  {{if .Advisory.AdditionalSamples}}<p>About {{derefi .Advisory.AdditionalSamples}} more evaluated pairs would be needed to clear the limit if the observed rate holds.</p>{{end}}
+  <p class="sub">Policy: regression rate ≤ {{pctv .Advisory.Policy.MaxRegressionRate}} at {{pctv .Advisory.Policy.Confidence}} confidence · coverage ≥ {{pctv .Advisory.Policy.MinCoverage}} · judge agreement with the labelled set ≥ {{pctv .Advisory.Policy.MinJudgeAgreement}}</p>
+</div>
+{{end}}
+
+{{if .Validity.Warnings}}
+<h2>Read this first</h2>
+<ul class="warn">{{range .Validity.Warnings}}<li>{{.}}</li>{{end}}</ul>
+{{end}}
+
+<h2>Why members ended where they did</h2>
+<table>
+<tr><th>Outcome</th><th>Detail</th><th class="num">Members</th></tr>
+{{range $k := keys $o.BySource}}<tr><td>evaluated</td><td>decided by {{$k}}</td><td class="num">{{index $o.BySource $k}}</td></tr>{{end}}
+{{range $k := keys $o.RegressionCodes}}<tr><td><span class="badge regression">regression</span></td><td>{{$k}}</td><td class="num">{{index $o.RegressionCodes $k}}</td></tr>{{end}}
+{{range $k := keys $o.Reasons}}<tr><td>not evaluated</td><td>{{$k}}</td><td class="num">{{index $o.Reasons $k}}</td></tr>{{end}}
+</table>
+
+<h2>Capture funnel</h2>
+{{if .Evidence.Funnel.Available}}
+<table>
+<tr><th>Event</th><th class="num">Total</th><th class="num">&lt; 4 KiB</th><th class="num">&lt; 16 KiB</th><th class="num">&lt; 64 KiB</th><th class="num">≥ 64 KiB</th></tr>
+{{range .Evidence.Funnel.Events}}{{if .Total}}<tr><td>{{human .Event}}</td><td class="num">{{.Total}}</td><td class="num">{{index .BySizeKB "lt4k"}}</td><td class="num">{{index .BySizeKB "lt16k"}}</td><td class="num">{{index .BySizeKB "lt64k"}}</td><td class="num">{{index .BySizeKB "ge64k"}}</td></tr>{{end}}{{end}}
+</table>
+<p class="sub">{{.Evidence.Funnel.Proxies}} proxy process(es), {{at .Evidence.Funnel.From}} to {{at .Evidence.Funnel.To}}. {{.Evidence.Funnel.Note}}</p>
+{{else}}<p class="sub">No proxy counter snapshot covers the window, so the funnel is unknown.</p>{{end}}
+
+<h2>Strata</h2>
+<table>
+<tr><th>Dimension</th><th>Value</th><th class="num">Selected</th><th class="num">Regressions</th><th class="num">Evaluated</th><th class="num">Rate</th><th class="num">95% CI</th></tr>
+{{range .Evidence.Strata}}<tr><td>{{.Dimension}}</td><td>{{.Value}}{{if .Flagged}} <span class="flag">above overall</span>{{end}}</td><td class="num">{{.Selected}}</td><td class="num">{{.Numerator}}</td><td class="num">{{.Denominator}}</td><td class="num">{{pct .Rate.Rate}}</td><td class="num">{{pct .CILow}} – {{pct .CIHigh}}</td></tr>{{end}}
+</table>
+{{if .Evidence.Diagnostic}}<p class="sub">Diagnostic cohort (requests changed by masking, never part of the headline): {{.Evidence.Diagnostic.Selected}} selected, {{.Evidence.Diagnostic.Regressions}} regressions, {{.Evidence.Diagnostic.Improvements}} improvements, {{.Evidence.Diagnostic.Ties}} ties.</p>{{end}}
+
+{{if .Evidence.Judge}}
+<h2>Judge</h2>
+{{with .Evidence.Judge}}
+<table>
+<tr><th>Pairs judged in both orders</th><th class="num">Same result both ways</th><th class="num">Swap disagreements</th><th class="num">Abstained</th><th class="num">Invalid</th><th class="num">Chose first position</th><th class="num">Failed calls</th></tr>
+<tr><td>{{.Pairs}}</td><td class="num">{{.Agreed}} ({{pct .OrderAgreement}})</td><td class="num">{{.SwapDisagreements}}</td><td class="num">{{.Abstentions}}</td><td class="num">{{.Invalid}}</td><td class="num">{{pct .FirstPositionRate}}</td><td class="num">{{.FailedCalls}} of {{.Calls}}</td></tr>
+</table>
+{{end}}
+{{if .Evidence.Calibration}}
+<table style="margin-top:8px">
+<tr><th>Golden set</th><th>Labels</th><th class="num">Agreement</th><th class="num">95% CI</th><th class="num">Swap disagreements</th><th class="num">Abstained</th><th class="num">Invalid</th></tr>
+{{range .Evidence.Calibration.Sets}}<tr><td>{{.Name}}</td><td>{{.LabelSource}}</td><td class="num">{{.Agree}} / {{.Pairs}}</td><td class="num">{{pctv .CILow}} – {{pctv .CIHigh}}</td><td class="num">{{.SwapDisagreements}}</td><td class="num">{{.Abstentions}}</td><td class="num">{{.Invalid}}</td></tr>{{end}}
+</table>
+<p class="sub">Calibrated {{at .Evidence.Calibration.CreatedAt}} for judge <code>{{.Provenance.Judge.Model}}</code>, rubric <code>{{.Provenance.Judge.Rubric}}</code>. Pairs the judge did not resolve count as misses.</p>
+{{else}}<p class="sub">No calibration is stored for this judge, rubric and golden set.</p>{{end}}
+{{end}}
+
+<h2>Latency</h2>
+<table>
+<tr><th>Metric</th><th class="num">Pairs</th><th class="num">Missing</th><th class="num">p50 stable → candidate</th><th class="num">p50 delta (CI)</th><th class="num">p95 stable → candidate</th><th class="num">p95 delta (CI)</th></tr>
+{{range .Evidence.Latency.Metrics}}<tr><td>{{human .Metric}} ({{.Unit}})</td><td class="num">{{.Pairs}}</td><td class="num">{{.Missing}}</td>
+{{if .P50}}<td class="num">{{printf "%.0f → %.0f" .P50.Stable .P50.Candidate}}</td><td class="num">{{signed .P50.Delta}} ({{signed .P50.CILow}} to {{signed .P50.CIHigh}})</td>
+<td class="num">{{printf "%.0f → %.0f" .P95.Stable .P95.Candidate}}</td><td class="num">{{signed .P95.Delta}} ({{signed .P95.CILow}} to {{signed .P95.CIHigh}})</td>
+{{else}}<td class="num">–</td><td class="num">–</td><td class="num">–</td><td class="num">–</td>{{end}}</tr>{{end}}
+</table>
+<p class="sub">{{range .Evidence.Latency.Notes}}{{.}} {{end}}Interval: {{.Evidence.Latency.Interval}}.{{if .Evidence.Latency.QueueP95Ms}} Queue delay before the candidate call: p50 {{ms .Evidence.Latency.QueueP50Ms}} ms, p95 {{ms .Evidence.Latency.QueueP95Ms}} ms.{{end}}</p>
+
+<h2>Cost</h2>
+{{with .Evidence.Cost}}
+<table>
+<tr><th>Per-request comparison</th><th class="num">Priced pairs</th><th class="num">Unpriced</th><th class="num">Stable</th><th class="num">Candidate</th><th class="num">Savings</th></tr>
+<tr><td>Price table <code>{{.PriceRevision}}</code></td><td class="num">{{.PricedPairs}}</td><td class="num">{{.UnpricedPairs}}</td><td class="num">{{usd .StableMicroUSD}}</td><td class="num">{{usd .CandidateMicroUSD}}</td><td class="num">{{pct .Savings}}</td></tr>
+</table>
+<table style="margin-top:8px">
+<tr><th>What this run cost</th><th class="num">Candidate calls</th><th class="num">Judge calls</th><th class="num">Of which failed calls</th><th class="num">Unreconciled</th><th class="num">Budget</th></tr>
+<tr><td>Experiment spend</td><td class="num">{{usd .CandidateSpentMicroUSD}}</td><td class="num">{{usd .JudgeSpentMicroUSD}}</td><td class="num">{{usd .FailedPaidMicroUSD}}</td><td class="num">{{usd .UnknownMicroUSD}}</td><td class="num">{{usd .BudgetMicroUSD}}</td></tr>
+</table>
+<p class="sub">{{.Note}} Tokens on priced pairs: stable {{$.Evidence.Tokens.StablePrompt}} in / {{$.Evidence.Tokens.StableCompletion}} out, candidate {{$.Evidence.Tokens.CandidatePrompt}} in / {{$.Evidence.Tokens.CandidateCompletion}} out.</p>
+{{end}}
+
+<h2>Cases</h2>
+<table>
+<tr><th class="num">#</th><th>Trace</th><th>Outcome</th><th>Why</th><th>Shape</th><th class="num">TTFT ms</th><th class="num">Total ms</th></tr>
+{{range .Cases}}
+<tr><td class="num">{{.Ordinal}}</td><td class="mono">{{short .TraceID}}</td>
+<td><span class="badge {{.Outcome}}">{{human .Outcome}}</span>{{if ne .Cohort "primary"}} <span class="badge">{{.Cohort}}</span>{{end}}</td>
+<td>{{if .Codes}}{{join .Codes}}{{else}}{{.Reason}}{{end}}{{if .Source}} <span class="sub">({{.Source}})</span>{{end}}
+{{- if and $.Payloads .Task}}
+<details class="case"><summary>Show request and both answers</summary>
+<div class="lbl">Request</div><pre>{{.Task}}</pre>
+<div class="cmp"><div><div class="lbl">Stable (served to the user)</div><pre>{{.Stable}}</pre></div>
+<div><div class="lbl">Candidate (never served)</div><pre>{{if .Candidate}}{{.Candidate}}{{else}}(no answer){{end}}</pre></div></div>
+{{if .Detail}}<div class="lbl">Scoring detail</div><pre>{{.Detail}}</pre>{{end}}
+</details>{{end}}</td>
+<td class="sub">{{if .Stream}}stream{{else}}single{{end}}{{if .HasTools}} · tools{{end}} · {{.SizeBucket}}</td>
+<td class="num">{{ms .StableTTFT}} → {{ms .CandTTFT}}</td><td class="num">{{ms .StableTotal}} → {{ms .CandTotal}}</td></tr>
+{{end}}
+</table>
+{{if .Truncated}}<p class="sub">{{.Truncated}} more cases are in the JSON report.</p>{{end}}
+
+<h2>What was compared</h2>
+<table>
+<tr><th>Field</th><th>Value</th></tr>
+<tr><td>Run</td><td class="mono">{{.Identity.RunID}} · created {{at .Identity.CreatedAt}} · closed {{when .Identity.ClosedAt}} · sealed {{when .Identity.SealedAt}}</td></tr>
+{{if .Identity.Source}}<tr><td>Replay window</td><td class="mono">{{at .Identity.Source.From}} to {{at .Identity.Source.To}}, limit {{.Identity.Source.Limit}}</td></tr>{{end}}
+<tr><td>Revisions</td><td>Both revisions are declared by the operator and not verified by shadowlane.</td></tr>
+<tr><td>Capture policy</td><td class="mono">{{.Provenance.PolicyRevision}} · route {{.Provenance.Route}}</td></tr>
+<tr><td>Scoring</td><td>{{.Provenance.Scoring}}</td></tr>
+{{if .Provenance.Judge}}<tr><td>Judge</td><td class="mono">{{.Provenance.Judge.Model}} at {{.Provenance.Judge.Endpoint}} · rubric {{.Provenance.Judge.Rubric}} {{short .Provenance.Judge.RubricDigest}}…</td></tr>{{end}}
+<tr><td>Seed</td><td class="mono">{{.Provenance.Seed}}</td></tr>
+<tr><td>Digests</td><td class="mono">spec {{.Identity.SpecDigest}}<br>cohort {{.Identity.CohortDigest}}{{if .Identity.ManifestDigest}}<br>manifest {{.Identity.ManifestDigest}}{{end}}</td></tr>
+<tr><td>Build</td><td class="mono">{{.Provenance.Build}}</td></tr>
+</table>
+
+<h2>Assumptions</h2>
+<ul>{{range .Validity.Assumptions}}<li>{{.}}</li>{{end}}</ul>
+
+<footer>Generated {{at .GeneratedAt}} by shadowlane · schema <code>{{.Schema}}</code>{{if not .Payloads}} · this file is content-free; a private drill-down needs <code>--embed-payloads</code>{{end}}</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# An A/A run: the "candidate" is a second copy of the stable model on
+# evaluation capacity. Its regression rate is the pipeline's noise floor.
+apiVersion: shadowlane.dev/v1alpha1
+kind: Run
+metadata: {name: demo-aa}
+spec:
+  mode: shadow
+  traffic: fixture
+  candidate:
+    endpoint: stable-eval
+    model: fixture
+    revision: fixture-stable
+  judge: {endpoint: judge, model: scripted-judge}
+  limits:
+    deadline: 1h
+    maxMembers: 1000
+    concurrency: 4
+    requestsPerMinute: 6000
+    maxOutputTokens: 256
+  prices: {revision: free}
+  seed: 42

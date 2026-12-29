@@ -1,0 +1,1005 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shadowlane.dev/schemas/report.v1.schema.json",
+  "title": "shadowlane.report/v1",
+  "description": "Evidence from one shadowlane run. Content-free: counts, timings and random trace IDs, never request or answer text. Rates are fractions between 0 and 1. A number that cannot be computed is null, never 0. New optional fields may be added within v1; a consumer must reject any other schema value.",
+  "type": "object",
+  "required": [
+    "schema",
+    "generatedAt",
+    "identity",
+    "provenance",
+    "evidence",
+    "validity",
+    "cases"
+  ],
+  "properties": {
+    "schema": {
+      "const": "shadowlane.report/v1"
+    },
+    "generatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "identity": {
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "shadow",
+            "replay"
+          ]
+        },
+        "status": {
+          "enum": [
+            "open",
+            "closed",
+            "sealed",
+            "cancelled"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "closedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "sealedAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "deadline": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "stable": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revisionStatus": {
+              "enum": [
+                "declared",
+                "verified"
+              ]
+            }
+          },
+          "required": [
+            "revision",
+            "revisionStatus"
+          ],
+          "additionalProperties": true
+        },
+        "candidate": {
+          "type": "object",
+          "properties": {
+            "revision": {
+              "type": "string",
+              "minLength": 1
+            },
+            "revisionStatus": {
+              "enum": [
+                "declared",
+                "verified"
+              ]
+            }
+          },
+          "required": [
+            "revision",
+            "revisionStatus"
+          ],
+          "additionalProperties": true
+        },
+        "specDigest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "manifestDigest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cohortDigest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "runId",
+        "name",
+        "mode",
+        "status",
+        "createdAt",
+        "closedAt",
+        "sealedAt",
+        "deadline",
+        "stable",
+        "candidate",
+        "specDigest",
+        "manifestDigest",
+        "cohortDigest"
+      ],
+      "additionalProperties": true
+    },
+    "provenance": {
+      "type": "object",
+      "properties": {
+        "build": {
+          "type": "string"
+        },
+        "traffic": {
+          "enum": [
+            "real",
+            "fixture"
+          ]
+        },
+        "route": {
+          "type": "string"
+        },
+        "policyRevision": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "integer"
+        },
+        "scoring": {
+          "type": "string"
+        },
+        "judge": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "prices": {
+          "type": "object"
+        },
+        "limits": {
+          "type": "object"
+        }
+      },
+      "required": [
+        "build",
+        "traffic",
+        "route",
+        "policyRevision",
+        "seed",
+        "scoring",
+        "judge",
+        "prices",
+        "limits"
+      ],
+      "additionalProperties": true
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "funnel": {
+          "type": "object",
+          "properties": {
+            "available": {
+              "type": "boolean"
+            },
+            "from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "to": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "proxies": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "events": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "event": {
+                    "type": "string"
+                  },
+                  "total": {
+                    "type": "integer"
+                  },
+                  "bySizeBucket": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer"
+                    }
+                  }
+                },
+                "required": [
+                  "event",
+                  "total",
+                  "bySizeBucket"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "available",
+            "from",
+            "to",
+            "proxies",
+            "events",
+            "note"
+          ],
+          "additionalProperties": true
+        },
+        "outcomes": {
+          "type": "object",
+          "properties": {
+            "selected": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "regressions": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "improvements": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "ties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unresolved": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "candidateFailures": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "notRun": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "pending": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reasons": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "bySource": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "regressionCodes": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "required": [
+            "selected",
+            "regressions",
+            "improvements",
+            "ties",
+            "unresolved",
+            "candidateFailures",
+            "notRun",
+            "pending",
+            "reasons",
+            "bySource",
+            "regressionCodes"
+          ],
+          "additionalProperties": true
+        },
+        "regression": {
+          "type": "object",
+          "properties": {
+            "numerator": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "denominator": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "rate": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "ciLow": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "ciHigh": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "method": {
+              "const": "wilson"
+            },
+            "confidence": {
+              "type": "number"
+            },
+            "coverage": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "sensitivityLow": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "sensitivityHigh": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "minimum": 0,
+              "maximum": 1
+            },
+            "direction": {
+              "type": "object",
+              "properties": {
+                "regressions": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "improvements": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "pValue": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "method": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "regressions",
+                "improvements",
+                "pValue",
+                "method"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "required": [
+            "numerator",
+            "denominator",
+            "rate",
+            "ciLow",
+            "ciHigh",
+            "method",
+            "confidence",
+            "coverage",
+            "sensitivityLow",
+            "sensitivityHigh",
+            "direction"
+          ],
+          "additionalProperties": true
+        },
+        "judge": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "strata": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "dimension": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "selected": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "numerator": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "denominator": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "rate": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "ciLow": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "ciHigh": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "minimum": 0,
+                "maximum": 1
+              },
+              "flagged": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "dimension",
+              "value",
+              "selected",
+              "numerator",
+              "denominator",
+              "rate",
+              "ciLow",
+              "ciHigh",
+              "flagged"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "diagnosticCohort": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "selected": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "regressions": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "improvements": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "ties": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "unresolved": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "candidateFailures": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "notRun": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "pending": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "reasons": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "bySource": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "regressionCodes": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "required": [
+                "selected",
+                "regressions",
+                "improvements",
+                "ties",
+                "unresolved",
+                "candidateFailures",
+                "notRun",
+                "pending",
+                "reasons",
+                "bySource",
+                "regressionCodes"
+              ],
+              "additionalProperties": true
+            }
+          ]
+        },
+        "noiseFloor": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "run": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string"
+                },
+                "numerator": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "denominator": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "rate": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "ciLow": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "ciHigh": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": [
+                "run",
+                "status",
+                "numerator",
+                "denominator",
+                "rate",
+                "ciLow",
+                "ciHigh"
+              ],
+              "additionalProperties": true
+            }
+          ]
+        },
+        "calibration": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "latency": {
+          "type": "object",
+          "properties": {
+            "metrics": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "metric": {
+                    "enum": [
+                      "ttft",
+                      "total",
+                      "first_byte"
+                    ]
+                  },
+                  "unit": {
+                    "const": "ms"
+                  },
+                  "pairs": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "missing": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "p50": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "stable": {
+                        "type": "number"
+                      },
+                      "candidate": {
+                        "type": "number"
+                      },
+                      "delta": {
+                        "type": "number"
+                      },
+                      "ciLow": {
+                        "type": "number"
+                      },
+                      "ciHigh": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "stable",
+                      "candidate",
+                      "delta",
+                      "ciLow",
+                      "ciHigh"
+                    ]
+                  },
+                  "p95": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "stable": {
+                        "type": "number"
+                      },
+                      "candidate": {
+                        "type": "number"
+                      },
+                      "delta": {
+                        "type": "number"
+                      },
+                      "ciLow": {
+                        "type": "number"
+                      },
+                      "ciHigh": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "stable",
+                      "candidate",
+                      "delta",
+                      "ciLow",
+                      "ciHigh"
+                    ]
+                  }
+                },
+                "required": [
+                  "metric",
+                  "unit",
+                  "pairs",
+                  "missing",
+                  "p50",
+                  "p95"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "queueP50Ms": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "queueP95Ms": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "interval": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "metrics",
+            "queueP50Ms",
+            "queueP95Ms",
+            "interval",
+            "notes"
+          ],
+          "additionalProperties": true
+        },
+        "tokens": {
+          "type": "object"
+        },
+        "cost": {
+          "type": "object",
+          "properties": {
+            "priceRevision": {
+              "type": "string"
+            },
+            "pricedPairs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unpricedPairs": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "stableMicroUSD": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "candidateMicroUSD": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "savings": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "maximum": 1
+            },
+            "budgetMicroUSD": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "candidateSpentMicroUSD": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "judgeSpentMicroUSD": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failedPaidMicroUSD": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unknownMicroUSD": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "priceRevision",
+            "pricedPairs",
+            "unpricedPairs",
+            "stableMicroUSD",
+            "candidateMicroUSD",
+            "savings",
+            "budgetMicroUSD",
+            "candidateSpentMicroUSD",
+            "judgeSpentMicroUSD",
+            "failedPaidMicroUSD",
+            "unknownMicroUSD",
+            "note"
+          ],
+          "additionalProperties": true
+        },
+        "duplicateInputs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "funnel",
+        "outcomes",
+        "regression",
+        "judge",
+        "strata",
+        "diagnosticCohort",
+        "noiseFloor",
+        "calibration",
+        "latency",
+        "tokens",
+        "cost",
+        "duplicateInputs"
+      ],
+      "additionalProperties": true
+    },
+    "validity": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "enum": [
+            "complete",
+            "incomplete",
+            "cancelled"
+          ]
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "payloadsExpireAt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "privateDrilldown": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "warnings",
+        "assumptions",
+        "payloadsExpireAt",
+        "privateDrilldown"
+      ],
+      "additionalProperties": true
+    },
+    "advisory": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "const": "advisory"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "fail",
+            "inconclusive"
+          ]
+        },
+        "policy": {
+          "type": "object"
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "additionalSamples": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1
+        }
+      },
+      "required": [
+        "label",
+        "status",
+        "policy",
+        "reasons",
+        "additionalSamples"
+      ],
+      "additionalProperties": true
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "traceId": {
+            "type": "string"
+          },
+          "ordinal": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cohort": {
+            "enum": [
+              "primary",
+              "diagnostic"
+            ]
+          },
+          "outcome": {
+            "enum": [
+              "regression",
+              "improvement",
+              "tie",
+              "unresolved",
+              "candidate_failure",
+              "not_run",
+              "pending"
+            ]
+          },
+          "stream": {
+            "type": "boolean"
+          },
+          "hasTools": {
+            "type": "boolean"
+          },
+          "sizeBucket": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "traceId",
+          "ordinal",
+          "cohort",
+          "outcome"
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

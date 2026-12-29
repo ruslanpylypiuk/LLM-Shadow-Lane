@@ -1,0 +1,22 @@
+# Deployment config for `make demo-local`: everything on loopback, scripted
+# fixture servers instead of models.
+apiVersion: shadowlane.dev/v1alpha1
+kind: Config
+serving:
+  listen: 127.0.0.1:18080
+  adminListen: 127.0.0.1:19090
+  stable:
+    baseURL: http://127.0.0.1:18081
+    revision: fixture-stable
+capture:
+  enabled: true
+  sampleFraction: 1
+  samplingSeed: 20261229
+worker:
+  adminListen: 127.0.0.1:19091
+  concurrency: 4
+endpoints:
+  candidate: {baseURL: http://127.0.0.1:18082, timeout: 5s}
+  candidate-fixed: {baseURL: http://127.0.0.1:18083, timeout: 5s}
+  stable-eval: {baseURL: http://127.0.0.1:18083, timeout: 5s}
+  judge: {baseURL: http://127.0.0.1:18084, timeout: 5s}

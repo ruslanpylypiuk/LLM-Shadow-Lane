@@ -1,0 +1,35 @@
+# A shadow run against the faulty fixture candidate.
+apiVersion: shadowlane.dev/v1alpha1
+kind: Run
+metadata: {name: demo-shadow}
+spec:
+  mode: shadow
+  traffic: fixture
+  candidate:
+    endpoint: candidate
+    model: fixture
+    revision: fixture-candidate-faulty
+  judge: {endpoint: judge, model: scripted-judge}
+  limits:
+    deadline: 1h
+    maxMembers: 1000
+    concurrency: 4
+    requestsPerMinute: 6000
+    maxOutputTokens: 256
+    maxSpendMicroUSD: 500000
+  # Declared prices, in USD per million tokens. They make the cost section
+  # and the budget ledger do real arithmetic; nothing here is billed.
+  prices:
+    revision: demo-2026-12
+    stable: {inputUSDPerMTok: 0.60, outputUSDPerMTok: 2.40}
+    candidate: {inputUSDPerMTok: 0.30, outputUSDPerMTok: 1.20}
+    judge: {inputUSDPerMTok: 0.15, outputUSDPerMTok: 0.60}
+  seed: 42
+  noiseFloorRun: demo-aa
+  advisoryPolicy:
+    maxRegressionRate: 0.05
+    minCoverage: 0.90
+    # The scripted judge only tests plumbing and cannot be calibrated against
+    # the labelled set, so the demo does not gate on its agreement.
+    minJudgeAgreement: 0
+    maxP95TTFTIncreaseMs: 100

@@ -1,0 +1,682 @@
+{
+  "schema": "shadowlane.report/v1",
+  "generatedAt": "2026-12-29T02:45:03.860950562Z",
+  "identity": {
+    "runId": "8f674894-c3cd-452c-a9e5-ef6473d1a0d2",
+    "name": "demo-shadow",
+    "mode": "shadow",
+    "status": "sealed",
+    "createdAt": "2026-12-29T02:44:48.090054Z",
+    "closedAt": "2026-12-29T02:45:03.339355Z",
+    "sealedAt": "2026-12-29T02:45:03.346439Z",
+    "deadline": "2026-12-29T03:44:48.05349Z",
+    "source": null,
+    "stable": {
+      "revision": "fixture-stable",
+      "revisionStatus": "declared"
+    },
+    "candidate": {
+      "endpoint": "candidate",
+      "model": "fixture",
+      "revision": "fixture-candidate-faulty",
+      "revisionStatus": "declared"
+    },
+    "specDigest": "sha256:70feeba0994333279af6dbb9770218e245c9fbbde8adf78946f0d2f491cd6c3b",
+    "manifestDigest": null,
+    "cohortDigest": "sha256:fe7d139d705f7f490396365c871ea01328c9433e3146f7acf9ed2f604c3dbe5c"
+  },
+  "provenance": {
+    "build": "dev",
+    "traffic": "fixture",
+    "route": "chat",
+    "policyRevision": "p1",
+    "treatment": {},
+    "seed": 42,
+    "scoring": "deterministic contract checks, then a blind pairwise judge in both orders; only matching results count",
+    "judge": {
+      "endpoint": "judge",
+      "model": "scripted-judge",
+      "rubric": "default-v1",
+      "rubricDigest": "sha256:63ba8f850030ad7d4862277914076ac6fbbca4519c00eafff4612449cac944bc",
+      "goldenSet": "v1",
+      "goldenDigest": "sha256:3155e4fb4ed4702632c669fbc69761d4e2ba50a7005af713dd875a8babec72d2",
+      "maxOutputTokens": 200
+    },
+    "prices": {
+      "revision": "demo-2026-12",
+      "stable": {
+        "inputUSDPerMTok": 0.6,
+        "outputUSDPerMTok": 2.4
+      },
+      "candidate": {
+        "inputUSDPerMTok": 0.3,
+        "outputUSDPerMTok": 1.2
+      },
+      "judge": {
+        "inputUSDPerMTok": 0.15,
+        "outputUSDPerMTok": 0.6
+      }
+    },
+    "limits": {
+      "deadline": "1h0m0s",
+      "maxMembers": 1000,
+      "concurrency": 4,
+      "requestsPerMinute": 6000,
+      "maxOutputTokens": 256,
+      "maxSpendMicroUSD": 500000
+    }
+  },
+  "evidence": {
+    "funnel": {
+      "available": true,
+      "from": "2026-12-29T02:44:48.090054Z",
+      "to": "2026-12-29T02:45:03.339355Z",
+      "proxies": 1,
+      "events": [
+        {
+          "event": "incoming",
+          "total": 200,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 200,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "capture_disabled",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "opted_out",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "not_sampled",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "sampled",
+          "total": 200,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 200,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "slot_unavailable",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "request_too_large",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "response_too_large",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "chunk_index_full",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "partial",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "handed_off",
+          "total": 200,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 200,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "stable_status",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "encoded",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "malformed_request",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "ineligible",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "malformed_response",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "incomplete_stream",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "secret",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "store_error",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "circuit_open",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "stored",
+          "total": 200,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 200,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "transformed",
+          "total": 20,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 20,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "admitted",
+          "total": 180,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 180,
+            "lt64k": 0
+          }
+        }
+      ],
+      "note": "Differences of cumulative proxy counters, snapshotted about every 10 s, so the window edges are approximate. Counts cover every chat request the proxies saw, not only this run."
+    },
+    "outcomes": {
+      "selected": 180,
+      "regressions": 7,
+      "improvements": 0,
+      "ties": 172,
+      "unresolved": 0,
+      "candidateFailures": 1,
+      "notRun": 0,
+      "pending": 0,
+      "reasons": {
+        "candidate_failure/http_status": 1
+      },
+      "bySource": {
+        "deterministic": 175,
+        "judge": 4
+      },
+      "regressionCodes": {
+        "format": 1,
+        "incorrect": 4,
+        "tool_arguments": 2
+      }
+    },
+    "regression": {
+      "numerator": 7,
+      "denominator": 179,
+      "rate": 3.9,
+      "ciLow": 0.01906994643737738,
+      "ciHigh": 0.07850890102845137,
+      "method": "wilson",
+      "confidence": 0.95,
+      "coverage": 0.9944444444444445,
+      "sensitivityLow": 0.03888888888888889,
+      "sensitivityHigh": 0.044444444444444446,
+      "direction": {
+        "regressions": 7,
+        "improvements": 0,
+        "pValue": 0.015625000000000003,
+        "method": "exact two-sided binomial, ties dropped"
+      }
+    },
+    "judge": {
+      "pairs": 4,
+      "agreed": 4,
+      "swapDisagreements": 0,
+      "abstentions": 0,
+      "invalid": 0,
+      "orderAgreement": 1,
+      "firstPositionRate": 0.5,
+      "calls": 8,
+      "failedCalls": 0
+    },
+    "strata": [
+      {
+        "dimension": "size",
+        "value": "lt4k",
+        "selected": 180,
+        "numerator": 7,
+        "denominator": 179,
+        "rate": 0.03910614525139665,
+        "ciLow": 0.01906994643737738,
+        "ciHigh": 0.07850890102845137,
+        "flagged": false
+      },
+      {
+        "dimension": "stream",
+        "value": "false",
+        "selected": 100,
+        "numerator": 3,
+        "denominator": 99,
+        "rate": 0.030303030303030304,
+        "ciLow": 0.010358639578454044,
+        "ciHigh": 0.08533680206102018,
+        "flagged": false
+      },
+      {
+        "dimension": "stream",
+        "value": "true",
+        "selected": 80,
+        "numerator": 4,
+        "denominator": 80,
+        "rate": 0.05,
+        "ciLow": 0.01961355453554428,
+        "ciHigh": 0.1216227620464301,
+        "flagged": false
+      },
+      {
+        "dimension": "tools",
+        "value": "false",
+        "selected": 140,
+        "numerator": 5,
+        "denominator": 139,
+        "rate": 0.03597122302158273,
+        "ciLow": 0.015460841127593335,
+        "ciHigh": 0.08144000919254388,
+        "flagged": false
+      },
+      {
+        "dimension": "tools",
+        "value": "true",
+        "selected": 40,
+        "numerator": 2,
+        "denominator": 40,
+        "rate": 0.05,
+        "ciLow": 0.013820667386148344,
+        "ciHigh": 0.16503877369140962,
+        "flagged": false
+      }
+    ],
+    "diagnosticCohort": null,
+    "noiseFloor": {
+      "run": "demo-aa",
+      "status": "sealed",
+      "numerator": 0,
+      "denominator": 180,
+      "rate": 0,
+      "ciLow": 0,
+      "ciHigh": 0.02089549792161305
+    },
+    "calibration": {
+      "createdAt": "2026-12-29T02:44:47.732267Z",
+      "sets": [
+        {
+          "name": "human",
+          "labelSource": "draft-labels",
+          "pairs": 30,
+          "agree": 0,
+          "agreement": 0,
+          "ciLow": 0,
+          "ciHigh": 0.11351339317396876,
+          "resolved": 0,
+          "confusion": [
+            [
+              0,
+              0,
+              0,
+              10
+            ],
+            [
+              0,
+              0,
+              0,
+              10
+            ],
+            [
+              0,
+              0,
+              0,
+              10
+            ]
+          ],
+          "kappa": null,
+          "swapDisagreements": 0,
+          "abstentions": 30,
+          "invalid": 0,
+          "unavailable": 0,
+          "firstPositionRate": null
+        },
+        {
+          "name": "seeded",
+          "labelSource": "by-construction",
+          "pairs": 120,
+          "agree": 120,
+          "agreement": 1,
+          "ciLow": 0.9689808335812966,
+          "ciHigh": 1,
+          "resolved": 120,
+          "confusion": [
+            [
+              48,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              48,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              24,
+              0
+            ]
+          ],
+          "kappa": 1,
+          "swapDisagreements": 0,
+          "abstentions": 0,
+          "invalid": 0,
+          "unavailable": 0,
+          "firstPositionRate": 0.5
+        }
+      ]
+    },
+    "latency": {
+      "metrics": [
+        {
+          "metric": "ttft",
+          "unit": "ms",
+          "pairs": 60,
+          "missing": 119,
+          "p50": {
+            "stable": 27.771494,
+            "candidate": 39.392195,
+            "delta": 11.620701,
+            "ciLow": 8.650184,
+            "ciHigh": 14.221932999999996
+          },
+          "p95": {
+            "stable": 41.885533,
+            "candidate": 56.256485,
+            "delta": 14.370951999999996,
+            "ciLow": 4.451246999999995,
+            "ciHigh": 20.442895999999998
+          }
+        },
+        {
+          "metric": "total",
+          "unit": "ms",
+          "pairs": 179,
+          "missing": 0,
+          "p50": {
+            "stable": 33.579107,
+            "candidate": 42.295994,
+            "delta": 8.716887,
+            "ciLow": 5.367097000000001,
+            "ciHigh": 12.250302000000001
+          },
+          "p95": {
+            "stable": 82.75019,
+            "candidate": 79.565016,
+            "delta": -3.1851740000000035,
+            "ciLow": -32.573916,
+            "ciHigh": 9.263699000000003
+          }
+        },
+        {
+          "metric": "first_byte",
+          "unit": "ms",
+          "pairs": 179,
+          "missing": 0,
+          "p50": {
+            "stable": 22.323845,
+            "candidate": 36.384838,
+            "delta": 14.060993000000003,
+            "ciLow": -1.6704849999999993,
+            "ciHigh": 14.932623000000003
+          },
+          "p95": {
+            "stable": 44.380847,
+            "candidate": 51.86905,
+            "delta": 7.488202999999999,
+            "ciLow": -3.5466130000000007,
+            "ciHigh": 16.438085
+          }
+        }
+      ],
+      "queueP50Ms": 4541.404383,
+      "queueP95Ms": 6645.796797,
+      "interval": "percentile bootstrap on matched pairs, 2000 resamples, seeded, 95%",
+      "notes": [
+        "Percentiles are nearest-rank on matched pairs; delta is candidate minus stable.",
+        "The candidate is called after the stable response completes, so the two arms did not run under the same load.",
+        "Queue time is reported separately and is not part of inference latency."
+      ]
+    },
+    "tokens": {
+      "pairs": 99,
+      "stablePrompt": 9248,
+      "stableCompletion": 555,
+      "candidatePrompt": 9672,
+      "candidateCompletion": 558
+    },
+    "cost": {
+      "priceRevision": "demo-2026-12",
+      "pricedPairs": 99,
+      "unpricedPairs": 80,
+      "stableMicroUSD": 6929,
+      "candidateMicroUSD": 3610,
+      "savings": 0.47900129888872855,
+      "budgetMicroUSD": 500000,
+      "candidateSpentMicroUSD": 8110,
+      "judgeSpentMicroUSD": 654,
+      "failedPaidMicroUSD": 0,
+      "unknownMicroUSD": 366,
+      "note": "Prices are declared by the operator in the run spec. For self-hosted models they are not provider bills, and infrastructure cost is not measured."
+    },
+    "duplicateInputs": 0
+  },
+  "validity": {
+    "warnings": [
+      "Fixture traffic and scripted models: this report proves the pipeline works and says nothing about any real model.",
+      "366 micro-USD of reservations could not be reconciled (ambiguous or unreported usage) and are counted at their ceiling.",
+      "The \"human\" golden set has draft labels that no human has reviewed yet; its agreement figure is provisional."
+    ],
+    "assumptions": [
+      "The interval assumes requests are independent and representative of the traffic you care about.",
+      "Repeated turns of one conversation, duplicate prompts, selective capture loss and systematic judge error all break that assumption.",
+      "The sensitivity range is missing-data uncertainty and is separate from the sampling interval.",
+      "The window and sample size should be fixed before the run; looking early and stopping on a good number invalidates the interval."
+    ],
+    "payloadsExpireAt": null,
+    "privateDrilldown": "shadowlane report --run demo-shadow --embed-payloads --html <file>"
+  },
+  "advisory": {
+    "label": "advisory",
+    "status": "promote",
+    "policy": {
+      "maxRegressionRate": 0.05,
+      "confidence": 0.95,
+      "minCoverage": 0.9,
+      "minJudgeAgreement": 0,
+      "maxP95TTFTIncreaseMs": 100
+    },
+    "reasons": [
+      "regression rate upper bound 7.9% is above the 5.0% limit"
+    ],
+    "additionalSamples": 1334
+  },
+  "cases": [
+    {
+      "traceId": "9a212b31-e31d-4dc1-a1c7-64e4e7b5af1e",
+      "ordinal": 18,
+      "cohort": "primary",
+      "outcome": "regression",
+      "source": "deterministic",
+      "codes": [
+        "format"
+      ],
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 24.570602,
+      "candidateTtftMs": 45.512398,
+      "stableTotalMs": 45.872047,
+      "candidateTotalMs": 75.753434
+    },
+    {
+      "traceId": "064bf7e3-edb5-4d7b-b202-39ca5d772280",
+      "ordinal": 30,
+      "cohort": "primary",
+      "outcome": "regression",
+      "source": "judge",
+      "codes": [
+        "incorrect"
+      ],
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 27.714453,
+      "candidateTtftMs": 46.33678,
+      "stableTotalMs": 27.714724,
+      "candidateTotalMs": 46.337008
+    },
+    {
+      "traceId": "5d58957b-3477-4cbc-81c7-308c49d841c7",
+      "ordinal": 47,
+      "cohort": "primary",
+      "outcome": "regression",
+      "source": "deterministic",
+      "codes": [
+        "tool_arguments"
+      ],
+      "stream": false,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 30.485726,
+      "candidateTotalMs": 49.05355
+    }
+  ]
+}

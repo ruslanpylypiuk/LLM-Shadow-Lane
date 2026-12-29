@@ -1,0 +1,36 @@
+# Replays stored traces against the fixed candidate. FROM and TO are filled
+# in by the demo script; a replay window is always explicit.
+apiVersion: shadowlane.dev/v1alpha1
+kind: Run
+metadata: {name: demo-replay}
+spec:
+  mode: replay
+  traffic: fixture
+  source:
+    from: "FROM"
+    to: "TO"
+    limit: 1000
+    includeTransformed: true
+  candidate:
+    endpoint: candidate-fixed
+    model: fixture
+    revision: fixture-candidate-fixed
+  judge: {endpoint: judge, model: scripted-judge}
+  limits:
+    deadline: 1h
+    maxMembers: 1000
+    concurrency: 4
+    requestsPerMinute: 6000
+    maxOutputTokens: 256
+    maxSpendMicroUSD: MAXSPEND
+  prices:
+    revision: demo-2026-12
+    stable: {inputUSDPerMTok: 0.60, outputUSDPerMTok: 2.40}
+    candidate: {inputUSDPerMTok: 0.30, outputUSDPerMTok: 1.20}
+    judge: {inputUSDPerMTok: 0.15, outputUSDPerMTok: 0.60}
+  seed: 42
+  noiseFloorRun: demo-aa
+  advisoryPolicy:
+    maxRegressionRate: 0.05
+    minCoverage: 0.90
+    minJudgeAgreement: 0
