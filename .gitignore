@@ -1,0 +1,8 @@
+/bin/
+/artifacts/
+*.test
+*.out
+.env
+.terraform/
+*.tfstate*
+.terragrunt-cache/
