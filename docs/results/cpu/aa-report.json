@@ -1,0 +1,2037 @@
+{
+  "schema": "shadowlane.report/v1",
+  "generatedAt": "2026-12-29T18:52:27.247411546Z",
+  "identity": {
+    "runId": "ff70c6b5-8740-4a9c-b541-09c5e31904a9",
+    "name": "cpu-aa",
+    "mode": "shadow",
+    "status": "sealed",
+    "createdAt": "2026-12-29T16:24:40.050647Z",
+    "closedAt": "2026-12-29T16:42:59.599549Z",
+    "sealedAt": "2026-12-29T18:52:26.606279Z",
+    "deadline": "2026-12-29T22:24:40.040062Z",
+    "source": null,
+    "stable": {
+      "revision": "qwen2.5-1.5b-instruct-q8_0",
+      "revisionStatus": "declared"
+    },
+    "candidate": {
+      "endpoint": "stable-eval",
+      "model": "qwen2.5-1.5b-instruct",
+      "revision": "qwen2.5-1.5b-instruct-q8_0",
+      "revisionStatus": "declared"
+    },
+    "specDigest": "sha256:a9d4c0d7ec884b8cf50ec8d5417530e92280394e71c159929f21416b114665f9",
+    "manifestDigest": null,
+    "cohortDigest": "sha256:b3ce01d2830cb3143108775fbc168eef3ecd7e83e5b516cd2f5045e81ecedbab"
+  },
+  "provenance": {
+    "build": "feffd94",
+    "traffic": "synthetic",
+    "route": "chat",
+    "policyRevision": "p1",
+    "treatment": {},
+    "seed": 42,
+    "scoring": "deterministic contract checks, then a blind pairwise judge in both orders; only matching results count",
+    "judge": {
+      "endpoint": "judge",
+      "model": "phi-4-mini-instruct-q4_k_m",
+      "rubric": "default-v1",
+      "rubricDigest": "sha256:1f936d081f72cb57871a9799e99536fd282575877446b89929841dd1a19619fa",
+      "goldenSet": "v1",
+      "goldenDigest": "sha256:3155e4fb4ed4702632c669fbc69761d4e2ba50a7005af713dd875a8babec72d2",
+      "maxOutputTokens": 64
+    },
+    "prices": {
+      "revision": "self-hosted",
+      "stable": {
+        "inputUSDPerMTok": 0,
+        "outputUSDPerMTok": 0
+      },
+      "candidate": {
+        "inputUSDPerMTok": 0,
+        "outputUSDPerMTok": 0
+      },
+      "judge": {
+        "inputUSDPerMTok": 0,
+        "outputUSDPerMTok": 0
+      }
+    },
+    "limits": {
+      "deadline": "6h0m0s",
+      "maxMembers": 1000,
+      "concurrency": 1,
+      "requestsPerMinute": 600,
+      "maxOutputTokens": 256,
+      "maxSpendMicroUSD": 0
+    }
+  },
+  "evidence": {
+    "funnel": {
+      "available": true,
+      "from": "2026-12-29T16:24:40.050647Z",
+      "to": "2026-12-29T16:42:59.599549Z",
+      "proxies": 1,
+      "events": [
+        {
+          "event": "incoming",
+          "total": 100,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 100,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "capture_disabled",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "opted_out",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "not_sampled",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "sampled",
+          "total": 100,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 100,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "slot_unavailable",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "request_too_large",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "response_too_large",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "chunk_index_full",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "partial",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "handed_off",
+          "total": 100,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 100,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "stable_status",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "encoded",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "malformed_request",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "ineligible",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "malformed_response",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "incomplete_stream",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "secret",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "store_error",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "circuit_open",
+          "total": 0,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 0,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "stored",
+          "total": 100,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 100,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "transformed",
+          "total": 5,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 5,
+            "lt64k": 0
+          }
+        },
+        {
+          "event": "admitted",
+          "total": 95,
+          "bySizeBucket": {
+            "ge64k": 0,
+            "lt16k": 0,
+            "lt4k": 95,
+            "lt64k": 0
+          }
+        }
+      ],
+      "note": "Differences of cumulative proxy counters, snapshotted about every 10 s, so the window edges are approximate. Counts cover every chat request the proxies saw, not only this run."
+    },
+    "outcomes": {
+      "selected": 95,
+      "regressions": 7,
+      "improvements": 8,
+      "ties": 45,
+      "unresolved": 35,
+      "candidateFailures": 0,
+      "notRun": 0,
+      "pending": 0,
+      "reasons": {
+        "unresolved/judge_disagreement": 35
+      },
+      "bySource": {
+        "deterministic": 32,
+        "judge": 28
+      },
+      "regressionCodes": {
+        "format": 1,
+        "incomplete": 3,
+        "incorrect": 7,
+        "language": 1,
+        "off_topic": 4,
+        "tool_arguments": 1
+      }
+    },
+    "regression": {
+      "numerator": 7,
+      "denominator": 60,
+      "rate": 0.11666666666666667,
+      "ciLow": 0.0576772064005603,
+      "ciHigh": 0.2217878802417086,
+      "method": "wilson",
+      "confidence": 0.95,
+      "coverage": 0.631578947368421,
+      "sensitivityLow": 0.07368421052631578,
+      "sensitivityHigh": 0.4421052631578947,
+      "direction": {
+        "regressions": 7,
+        "improvements": 8,
+        "pValue": 0.9999999999999991,
+        "method": "exact two-sided binomial, ties dropped"
+      }
+    },
+    "judge": {
+      "pairs": 63,
+      "agreed": 28,
+      "swapDisagreements": 35,
+      "abstentions": 0,
+      "invalid": 0,
+      "orderAgreement": 0.4444444444444444,
+      "firstPositionRate": 0.4574468085106383,
+      "calls": 126,
+      "failedCalls": 0
+    },
+    "strata": [
+      {
+        "dimension": "size",
+        "value": "lt4k",
+        "selected": 95,
+        "numerator": 7,
+        "denominator": 60,
+        "rate": 0.11666666666666667,
+        "ciLow": 0.0576772064005603,
+        "ciHigh": 0.2217878802417086,
+        "flagged": false
+      },
+      {
+        "dimension": "stream",
+        "value": "false",
+        "selected": 50,
+        "numerator": 2,
+        "denominator": 29,
+        "rate": 0.06896551724137931,
+        "ciLow": 0.019121266169433354,
+        "ciHigh": 0.21964580150275695,
+        "flagged": false
+      },
+      {
+        "dimension": "stream",
+        "value": "true",
+        "selected": 45,
+        "numerator": 5,
+        "denominator": 31,
+        "rate": 0.16129032258064516,
+        "ciLow": 0.070926244433653,
+        "ciHigh": 0.3263435395879326,
+        "flagged": false
+      },
+      {
+        "dimension": "tools",
+        "value": "false",
+        "selected": 75,
+        "numerator": 7,
+        "denominator": 41,
+        "rate": 0.17073170731707318,
+        "ciLow": 0.08525251977594998,
+        "ciHigh": 0.3126261240040417,
+        "flagged": false
+      },
+      {
+        "dimension": "tools",
+        "value": "true",
+        "selected": 20,
+        "numerator": 0,
+        "denominator": 19,
+        "rate": 0,
+        "ciLow": 0,
+        "ciHigh": 0.16817922405261626,
+        "flagged": false
+      }
+    ],
+    "diagnosticCohort": null,
+    "noiseFloor": null,
+    "calibration": {
+      "createdAt": "2026-12-29T16:24:39.900568Z",
+      "sets": [
+        {
+          "name": "human",
+          "labelSource": "draft-labels",
+          "pairs": 30,
+          "agree": 23,
+          "agreement": 0.7666666666666667,
+          "ciLow": 0.5907167384187784,
+          "ciHigh": 0.8820761185551049,
+          "resolved": 24,
+          "confusion": [
+            [
+              5,
+              0,
+              1,
+              4
+            ],
+            [
+              0,
+              9,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              9,
+              1
+            ]
+          ],
+          "kappa": 0.936,
+          "swapDisagreements": 4,
+          "abstentions": 1,
+          "invalid": 1,
+          "unavailable": 0,
+          "firstPositionRate": 0.4864864864864865
+        },
+        {
+          "name": "seeded",
+          "labelSource": "by-construction",
+          "pairs": 120,
+          "agree": 118,
+          "agreement": 0.9833333333333333,
+          "ciLow": 0.941264037027841,
+          "ciHigh": 0.9954174354340789,
+          "resolved": 118,
+          "confusion": [
+            [
+              47,
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              47,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              24,
+              0
+            ]
+          ],
+          "kappa": 1,
+          "swapDisagreements": 2,
+          "abstentions": 0,
+          "invalid": 0,
+          "unavailable": 0,
+          "firstPositionRate": 0.4895833333333333
+        }
+      ]
+    },
+    "latency": {
+      "metrics": [
+        {
+          "metric": "ttft",
+          "unit": "ms",
+          "pairs": 30,
+          "missing": 65,
+          "p50": {
+            "stable": 4042.332856,
+            "candidate": 2062.612978,
+            "delta": -1979.7198779999999,
+            "ciLow": -2903.8869700000005,
+            "ciHigh": -616.216899
+          },
+          "p95": {
+            "stable": 8167.128679,
+            "candidate": 3757.476557,
+            "delta": -4409.652122,
+            "ciLow": -6956.467186,
+            "ciHigh": -2293.1860639999995
+          }
+        },
+        {
+          "metric": "total",
+          "unit": "ms",
+          "pairs": 95,
+          "missing": 0,
+          "p50": {
+            "stable": 7514.259198,
+            "candidate": 4386.487388,
+            "delta": -3127.77181,
+            "ciLow": -5509.018673,
+            "ciHigh": -1450.9960349999997
+          },
+          "p95": {
+            "stable": 32486.270861,
+            "candidate": 14797.850299,
+            "delta": -17688.420562,
+            "ciLow": -24463.797646000003,
+            "ciHigh": -7850.762105000002
+          }
+        },
+        {
+          "metric": "first_byte",
+          "unit": "ms",
+          "pairs": 95,
+          "missing": 0,
+          "p50": {
+            "stable": 1438.276332,
+            "candidate": 871.389968,
+            "delta": -566.886364,
+            "ciLow": -1827.794079,
+            "ciHigh": 78.95956100000001
+          },
+          "p95": {
+            "stable": 27770.6163,
+            "candidate": 13051.256054,
+            "delta": -14719.360246000002,
+            "ciLow": -24573.497188999998,
+            "ciHigh": -2953.3568959999993
+          }
+        }
+      ],
+      "queueP50Ms": 4795769.996259,
+      "queueP95Ms": 7554774.433645,
+      "interval": "percentile bootstrap on matched pairs, 2000 resamples, seeded, 95%",
+      "notes": [
+        "Percentiles are nearest-rank on matched pairs; delta is candidate minus stable.",
+        "The candidate is called after the stable response completes, so the two arms did not run under the same load.",
+        "Queue time is reported separately and is not part of inference latency."
+      ]
+    },
+    "tokens": {
+      "pairs": 95,
+      "stablePrompt": 16101,
+      "stableCompletion": 2408,
+      "candidatePrompt": 16101,
+      "candidateCompletion": 2538
+    },
+    "cost": {
+      "priceRevision": "self-hosted",
+      "pricedPairs": 95,
+      "unpricedPairs": 0,
+      "stableMicroUSD": 0,
+      "candidateMicroUSD": 0,
+      "savings": null,
+      "budgetMicroUSD": 0,
+      "candidateSpentMicroUSD": 0,
+      "judgeSpentMicroUSD": 0,
+      "failedPaidMicroUSD": 0,
+      "unknownMicroUSD": 0,
+      "note": "Prices are declared by the operator in the run spec. For self-hosted models they are not provider bills, and infrastructure cost is not measured."
+    },
+    "duplicateInputs": 0
+  },
+  "validity": {
+    "state": "complete",
+    "warnings": [
+      "Generated requests against real models: this report describes these models on this workload, not on anyone's production traffic.",
+      "The \"human\" golden set has draft labels that no human has reviewed yet; its agreement figure is provisional.",
+      "No A/A run was declared, so the noise floor of this pipeline was not measured."
+    ],
+    "assumptions": [
+      "The interval assumes requests are independent and representative of the traffic you care about.",
+      "Repeated turns of one conversation, duplicate prompts, selective capture loss and systematic judge error all break that assumption.",
+      "The sensitivity range is missing-data uncertainty and is separate from the sampling interval.",
+      "The window and sample size should be fixed before the run; looking early and stopping on a good number invalidates the interval."
+    ],
+    "payloadsExpireAt": null,
+    "privateDrilldown": "shadowlane report --run cpu-aa --embed-payloads --html <file>"
+  },
+  "cases": [
+    {
+      "traceId": "0f52efbf-5612-41a4-a032-8b6a27d5b0f6",
+      "ordinal": 1,
+      "cohort": "primary",
+      "outcome": "regression",
+      "source": "judge",
+      "codes": [
+        "incorrect"
+      ],
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 9975.119264,
+      "candidateTotalMs": 825.497655
+    },
+    {
+      "traceId": "39ce8335-2133-46e8-be72-40102c209456",
+      "ordinal": 2,
+      "cohort": "primary",
+      "outcome": "regression",
+      "source": "judge",
+      "codes": [
+        "incomplete",
+        "incorrect",
+        "off_topic"
+      ],
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 4328.334509,
+      "candidateTtftMs": 2605.381442,
+      "stableTotalMs": 14020.495778,
+      "candidateTotalMs": 13917.288223
+    },
+    {
+      "traceId": "1f4ba979-acda-4c0d-a217-cd69f82ce0e0",
+      "ordinal": 37,
+      "cohort": "primary",
+      "outcome": "regression",
+      "source": "judge",
+      "codes": [
+        "incorrect",
+        "format",
+        "language",
+        "off_topic",
+        "tool_arguments"
+      ],
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 4862.633197,
+      "candidateTtftMs": 1858.449084,
+      "stableTotalMs": 14815.113254,
+      "candidateTotalMs": 11647.824992
+    },
+    {
+      "traceId": "2d5abc46-9c4b-4630-8b55-8ad32d0dfd31",
+      "ordinal": 38,
+      "cohort": "primary",
+      "outcome": "regression",
+      "source": "judge",
+      "codes": [
+        "incorrect"
+      ],
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 3137.826923,
+      "candidateTotalMs": 3577.508567
+    },
+    {
+      "traceId": "d695e29c-6db0-42a4-a1d1-3b723010cfa6",
+      "ordinal": 40,
+      "cohort": "primary",
+      "outcome": "regression",
+      "source": "judge",
+      "codes": [
+        "incomplete",
+        "incorrect",
+        "off_topic"
+      ],
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 8167.128679,
+      "candidateTtftMs": 2416.028675,
+      "stableTotalMs": 32440.47577,
+      "candidateTotalMs": 14242.661298
+    },
+    {
+      "traceId": "de0796cc-2cb5-49da-8dbd-96c66ebc822f",
+      "ordinal": 78,
+      "cohort": "primary",
+      "outcome": "regression",
+      "source": "judge",
+      "codes": [
+        "incorrect",
+        "off_topic",
+        "incomplete"
+      ],
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 5714.346711,
+      "candidateTtftMs": 3073.863561,
+      "stableTotalMs": 27538.23081,
+      "candidateTotalMs": 14797.850299
+    },
+    {
+      "traceId": "19351b7c-acd1-442d-bde1-38e11b2f136e",
+      "ordinal": 90,
+      "cohort": "primary",
+      "outcome": "regression",
+      "source": "judge",
+      "codes": [
+        "incorrect"
+      ],
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 3761.995825,
+      "candidateTtftMs": 2663.401449,
+      "stableTotalMs": 5126.290941,
+      "candidateTotalMs": 3604.04067
+    },
+    {
+      "traceId": "fc1e590f-82e9-4b73-a473-3d10190e8232",
+      "ordinal": 6,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 2698.669978,
+      "candidateTtftMs": 1290.419525,
+      "stableTotalMs": 3016.876604,
+      "candidateTotalMs": 1550.535854
+    },
+    {
+      "traceId": "9747ebf6-60a0-4989-9b24-c912d6d01dd4",
+      "ordinal": 13,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 14912.556462,
+      "candidateTotalMs": 11138.375065
+    },
+    {
+      "traceId": "dac7f0a0-fabf-4448-93e2-9d6d4fd1de41",
+      "ordinal": 14,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 3421.368863,
+      "candidateTtftMs": 2062.612978,
+      "stableTotalMs": 4073.10924,
+      "candidateTotalMs": 2458.960795
+    },
+    {
+      "traceId": "c50b8505-a49c-4351-9b7d-b39011376944",
+      "ordinal": 15,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 1452.578648,
+      "candidateTotalMs": 1859.671626
+    },
+    {
+      "traceId": "4099bd1a-b791-4b1a-a0ef-8ff8822aac3c",
+      "ordinal": 17,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 4564.227295,
+      "candidateTotalMs": 3328.051763
+    },
+    {
+      "traceId": "f6c8afe6-0d3c-447c-ab03-5afc2db0814c",
+      "ordinal": 18,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 4229.622863,
+      "candidateTtftMs": 2288.57556,
+      "stableTotalMs": 13785.761449,
+      "candidateTotalMs": 10715.793396
+    },
+    {
+      "traceId": "390b174f-08d2-4cd6-88c0-cc6d6444bcf7",
+      "ordinal": 19,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 2799.230631,
+      "candidateTotalMs": 2075.508606
+    },
+    {
+      "traceId": "5493f118-c20e-4171-ac69-e85a62654076",
+      "ordinal": 20,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 3665.12731,
+      "candidateTotalMs": 3013.397358
+    },
+    {
+      "traceId": "6fdd0833-3cbf-44a3-8653-4cdb24a9dfbc",
+      "ordinal": 21,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 4754.01776,
+      "candidateTtftMs": 1002.442985,
+      "stableTotalMs": 15355.973816,
+      "candidateTotalMs": 9989.471323
+    },
+    {
+      "traceId": "968c7be4-d54a-4a78-aa6f-9a6cb302cd7a",
+      "ordinal": 23,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 928.21457,
+      "candidateTtftMs": 703.395724,
+      "stableTotalMs": 1068.03198,
+      "candidateTotalMs": 849.240796
+    },
+    {
+      "traceId": "2785013b-fba0-48f4-a1a1-236c7845774d",
+      "ordinal": 29,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 2561.87498,
+      "candidateTtftMs": 3689.109464,
+      "stableTotalMs": 2862.655975,
+      "candidateTotalMs": 4035.516834
+    },
+    {
+      "traceId": "0f649442-461e-48d4-8521-74f8ae3eb013",
+      "ordinal": 30,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 7387.416735,
+      "candidateTotalMs": 14094.211796
+    },
+    {
+      "traceId": "9a5b7ace-d4df-40f9-92f2-7edb4b1c3528",
+      "ordinal": 36,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 9671.783984,
+      "candidateTotalMs": 7019.471741
+    },
+    {
+      "traceId": "b4185785-a295-47bc-aa46-7459e90ecf0a",
+      "ordinal": 39,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 7514.259198,
+      "candidateTotalMs": 2975.380294
+    },
+    {
+      "traceId": "b73a134d-3a26-4c56-adbe-8ec503f9641b",
+      "ordinal": 44,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 2064.890275,
+      "candidateTtftMs": 2311.353787,
+      "stableTotalMs": 2353.235547,
+      "candidateTotalMs": 2635.223287
+    },
+    {
+      "traceId": "962514b4-e827-4784-b283-e4a6f9986185",
+      "ordinal": 48,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 2854.01949,
+      "candidateTtftMs": 2379.780412,
+      "stableTotalMs": 3317.277906,
+      "candidateTotalMs": 2724.93534
+    },
+    {
+      "traceId": "ee2d1c7b-e955-493a-8ae7-913f2bd37b2b",
+      "ordinal": 49,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 9691.971759,
+      "candidateTotalMs": 8301.291536
+    },
+    {
+      "traceId": "c02d76ac-58a5-4cf8-8d9b-68bff3ed58c7",
+      "ordinal": 57,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 5664.028497,
+      "candidateTotalMs": 2059.36625
+    },
+    {
+      "traceId": "75a3bc2a-2c8a-46e6-b57e-42aeeb75497b",
+      "ordinal": 58,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 5017.413578,
+      "candidateTotalMs": 1788.797664
+    },
+    {
+      "traceId": "ab38811d-4bf7-463c-8d90-95740bd16f8c",
+      "ordinal": 62,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 13189.831992,
+      "candidateTotalMs": 3630.334012
+    },
+    {
+      "traceId": "f6263686-bbf0-40f9-930f-af370808f1f1",
+      "ordinal": 64,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 24481.729641,
+      "candidateTotalMs": 7908.729742
+    },
+    {
+      "traceId": "afee5d40-c801-452a-9a70-9d51cd54071e",
+      "ordinal": 66,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 3919.069186,
+      "candidateTotalMs": 844.813962
+    },
+    {
+      "traceId": "b23b9afd-47d0-440b-bfc9-ff6536a28bad",
+      "ordinal": 67,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 4446.584139,
+      "candidateTtftMs": 2248.452149,
+      "stableTotalMs": 5013.717877,
+      "candidateTotalMs": 2627.293937
+    },
+    {
+      "traceId": "2fa7603f-e51e-4bb4-98ad-50f9a08ac081",
+      "ordinal": 71,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 7192.748449,
+      "candidateTtftMs": 1455.847753,
+      "stableTotalMs": 9128.178406,
+      "candidateTotalMs": 1704.546023
+    },
+    {
+      "traceId": "1ac184b7-9a0c-47c4-be30-2a48c4b98458",
+      "ordinal": 72,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 3520.344735,
+      "candidateTotalMs": 871.44749
+    },
+    {
+      "traceId": "7cedfc7b-6dd8-48c1-b87b-136954ec9919",
+      "ordinal": 73,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": true,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 24308.600078,
+      "candidateTotalMs": 7913.207726
+    },
+    {
+      "traceId": "1d7b45ff-4197-4542-ac81-257ce7f6763d",
+      "ordinal": 75,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 10713.943743,
+      "candidateTtftMs": 3757.476557,
+      "stableTotalMs": 38664.034319,
+      "candidateTotalMs": 12521.858086
+    },
+    {
+      "traceId": "091b48e6-103b-4dba-a710-84baaa4197b9",
+      "ordinal": 76,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 4565.24787,
+      "candidateTotalMs": 2692.035346
+    },
+    {
+      "traceId": "c4278d0a-8548-467b-b21c-f8e2582e892d",
+      "ordinal": 77,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 3617.051834,
+      "candidateTotalMs": 2197.534061
+    },
+    {
+      "traceId": "a0153e80-828a-443a-92bf-a59cf3d31c55",
+      "ordinal": 82,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 4705.115354,
+      "candidateTtftMs": 2832.099387,
+      "stableTotalMs": 7499.648658,
+      "candidateTotalMs": 3206.073005
+    },
+    {
+      "traceId": "f001126e-4136-4a0d-bbb7-59960136410d",
+      "ordinal": 83,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 38381.085869,
+      "candidateTotalMs": 15819.412732
+    },
+    {
+      "traceId": "55ce7680-9e8b-437d-a640-5c058c5bf5f6",
+      "ordinal": 86,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 4365.518423,
+      "candidateTtftMs": 1665.280873,
+      "stableTotalMs": 6882.787504,
+      "candidateTotalMs": 2076.715404
+    },
+    {
+      "traceId": "c94e441f-f05c-480d-804b-1a02ea5380a5",
+      "ordinal": 89,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 24018.17989,
+      "candidateTotalMs": 13051.328145
+    },
+    {
+      "traceId": "99860493-ae6b-47ee-b360-34c4556c2164",
+      "ordinal": 93,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 11934.951463,
+      "candidateTotalMs": 4386.487388
+    },
+    {
+      "traceId": "38667ea0-c1b7-43a2-8cdb-1cc972e6c383",
+      "ordinal": 95,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 2742.268911,
+      "candidateTotalMs": 1460.460236
+    },
+    {
+      "traceId": "a93873db-ad77-4ffa-82cd-79bb25971d84",
+      "ordinal": 10,
+      "cohort": "primary",
+      "outcome": "improvement",
+      "source": "judge",
+      "codes": [
+        "incorrect"
+      ],
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 2494.766605,
+      "candidateTtftMs": 4170.972722,
+      "stableTotalMs": 3324.514606,
+      "candidateTotalMs": 6200.92834
+    },
+    {
+      "traceId": "a867788d-1daf-4f74-8c36-e72e53d5f1d3",
+      "ordinal": 31,
+      "cohort": "primary",
+      "outcome": "improvement",
+      "source": "judge",
+      "codes": [
+        "off_topic",
+        "incomplete"
+      ],
+      "stream": true,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": 2509.592709,
+      "stableTotalMs": 7547.203057,
+      "candidateTotalMs": 25854.209833
+    },
+    {
+      "traceId": "a7ff899b-e973-4be2-ae02-f23e2e9fa7ba",
+      "ordinal": 41,
+      "cohort": "primary",
+      "outcome": "improvement",
+      "source": "judge",
+      "codes": [
+        "off_topic"
+      ],
+      "stream": false,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 9528.542967,
+      "candidateTotalMs": 12416.820261
+    },
+    {
+      "traceId": "e88cfb45-9f95-4840-961b-99953907db0f",
+      "ordinal": 47,
+      "cohort": "primary",
+      "outcome": "improvement",
+      "source": "judge",
+      "codes": [
+        "incomplete"
+      ],
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 1887.72277,
+      "candidateTotalMs": 1051.527172
+    },
+    {
+      "traceId": "eff429e4-935b-4eea-87b6-3fc69ceaaa93",
+      "ordinal": 52,
+      "cohort": "primary",
+      "outcome": "improvement",
+      "source": "judge",
+      "codes": [
+        "incorrect"
+      ],
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 4042.332856,
+      "candidateTtftMs": 2351.029621,
+      "stableTotalMs": 4874.240185,
+      "candidateTotalMs": 2853.537424
+    },
+    {
+      "traceId": "eddcbdc0-4c26-45b6-9af7-0053a0da9508",
+      "ordinal": 59,
+      "cohort": "primary",
+      "outcome": "improvement",
+      "source": "judge",
+      "codes": [
+        "incorrect",
+        "off_topic",
+        "format"
+      ],
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 5353.137269,
+      "candidateTtftMs": 2188.162143,
+      "stableTotalMs": 20372.620191,
+      "candidateTotalMs": 9665.053359
+    },
+    {
+      "traceId": "24d4c8a3-f693-4301-98e0-321784cb6f4c",
+      "ordinal": 87,
+      "cohort": "primary",
+      "outcome": "improvement",
+      "source": "judge",
+      "codes": [
+        "format",
+        "incomplete"
+      ],
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 16022.434478,
+      "candidateTotalMs": 8797.63108
+    },
+    {
+      "traceId": "03fcc660-bc8b-4c35-b254-90f8363b8b22",
+      "ordinal": 88,
+      "cohort": "primary",
+      "outcome": "improvement",
+      "source": "judge",
+      "codes": [
+        "incomplete",
+        "refusal"
+      ],
+      "stream": true,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": 378.034581,
+      "stableTotalMs": 13870.169822,
+      "candidateTotalMs": 11523.519421
+    },
+    {
+      "traceId": "ff061d9b-54dc-4794-ae66-ed44cb5b5078",
+      "ordinal": 3,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 35068.88823,
+      "candidateTotalMs": 13807.541041
+    },
+    {
+      "traceId": "437c8c6a-54b4-4202-8d0e-df037ce51dd1",
+      "ordinal": 4,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 1905.034207,
+      "candidateTtftMs": 1524.161752,
+      "stableTotalMs": 2060.941337,
+      "candidateTotalMs": 1768.61836
+    },
+    {
+      "traceId": "c474ba1e-b77b-4bd6-b743-4e2562a096aa",
+      "ordinal": 5,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 5654.98108,
+      "candidateTotalMs": 9617.612492
+    },
+    {
+      "traceId": "39bb9da2-75be-4128-96b2-699445114d59",
+      "ordinal": 7,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 13846.452765,
+      "candidateTotalMs": 19915.046031
+    },
+    {
+      "traceId": "fe3aa1b6-b12c-4ab5-80fb-dfeba93d7ab1",
+      "ordinal": 8,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 8602.095559,
+      "candidateTotalMs": 21577.192489
+    },
+    {
+      "traceId": "66f7226b-4d82-4732-aecc-b2eaafdeb5a1",
+      "ordinal": 9,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 1190.023325,
+      "candidateTotalMs": 2546.69405
+    },
+    {
+      "traceId": "84a71642-78dd-40c4-a8b3-b2d1118c799a",
+      "ordinal": 11,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 4516.053889,
+      "candidateTotalMs": 9324.308323
+    },
+    {
+      "traceId": "eef7dc31-a257-4014-b499-15d2ea0f93de",
+      "ordinal": 12,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": true,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 6616.120018,
+      "candidateTotalMs": 11190.232831
+    },
+    {
+      "traceId": "74666374-8087-4c0a-b002-68e260ac2724",
+      "ordinal": 16,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 6503.838526,
+      "candidateTotalMs": 3989.047244
+    },
+    {
+      "traceId": "a1544530-65ae-4d1e-bd94-09f4c6181107",
+      "ordinal": 22,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": false,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 10199.993364,
+      "candidateTotalMs": 6118.495336
+    },
+    {
+      "traceId": "ca3b94e9-f556-407a-9c9c-a5415d46a0dc",
+      "ordinal": 24,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 3899.206909,
+      "candidateTotalMs": 3516.257145
+    },
+    {
+      "traceId": "c6440013-db69-49fa-accf-70ed096b5144",
+      "ordinal": 25,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 2927.570686,
+      "candidateTtftMs": 2467.64391,
+      "stableTotalMs": 3253.873364,
+      "candidateTotalMs": 2742.364746
+    },
+    {
+      "traceId": "b5a6110c-3672-454a-9054-bc3f51267ced",
+      "ordinal": 26,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 14292.134616,
+      "candidateTotalMs": 9700.913717
+    },
+    {
+      "traceId": "34d7f310-f43f-446e-b538-a9d15a61fba3",
+      "ordinal": 27,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 6217.219185,
+      "candidateTotalMs": 6115.956593
+    },
+    {
+      "traceId": "97c00712-e6ab-4cb5-b903-8d98ab3356dd",
+      "ordinal": 28,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 1438.568572,
+      "candidateTotalMs": 1335.282525
+    },
+    {
+      "traceId": "315c7a47-8402-4058-a738-7e636b75d49b",
+      "ordinal": 32,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 17434.895338,
+      "candidateTotalMs": 9156.681027
+    },
+    {
+      "traceId": "e3909726-7838-4ed6-a2a8-bb9437d39680",
+      "ordinal": 33,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 1725.962972,
+      "candidateTtftMs": 1461.631453,
+      "stableTotalMs": 2144.9315,
+      "candidateTotalMs": 1839.905871
+    },
+    {
+      "traceId": "719fd686-366e-402d-947f-bc9da5a7d521",
+      "ordinal": 34,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 1067.266132,
+      "candidateTotalMs": 958.822829
+    },
+    {
+      "traceId": "448ca026-13a4-42b7-a133-7a3897120518",
+      "ordinal": 35,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": true,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 6307.462066,
+      "candidateTotalMs": 4091.68458
+    },
+    {
+      "traceId": "9757e108-58a5-433b-bb13-71faf43a6c91",
+      "ordinal": 42,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 1397.670861,
+      "candidateTtftMs": 1139.514716,
+      "stableTotalMs": 1558.716116,
+      "candidateTotalMs": 1286.517907
+    },
+    {
+      "traceId": "903c6fa9-6e0a-47cb-9a99-7d10ff9768b3",
+      "ordinal": 43,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 8466.761814,
+      "candidateTotalMs": 6829.152317
+    },
+    {
+      "traceId": "57498f82-7cc8-45d4-982a-992e831d7a72",
+      "ordinal": 45,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 14590.344353,
+      "candidateTotalMs": 11959.081663
+    },
+    {
+      "traceId": "5b7bc0e8-28c5-4be7-af54-10d2f02c7382",
+      "ordinal": 46,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 5875.395761,
+      "candidateTotalMs": 5539.678362
+    },
+    {
+      "traceId": "a358434a-527c-4717-8231-7c27df574ec6",
+      "ordinal": 50,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 15000.610135,
+      "candidateTotalMs": 8400.490821
+    },
+    {
+      "traceId": "37d3cae9-eb9e-4af1-a5a6-fef813cc6ae9",
+      "ordinal": 51,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 28793.645338,
+      "candidateTotalMs": 11001.455359
+    },
+    {
+      "traceId": "58fa9dc6-df7b-4a9f-82d0-97f73eb51891",
+      "ordinal": 53,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 2106.004927,
+      "candidateTotalMs": 872.971689
+    },
+    {
+      "traceId": "edd1ecc9-62a0-4b66-b140-ef7f40510922",
+      "ordinal": 54,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": true,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 14364.099092,
+      "candidateTotalMs": 4757.945372
+    },
+    {
+      "traceId": "e6be5608-2f0b-4bda-8968-728cf57e5137",
+      "ordinal": 55,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 18392.055389,
+      "candidateTotalMs": 3566.417543
+    },
+    {
+      "traceId": "f4b1c819-25fb-45ff-963c-f4d9bd91ce03",
+      "ordinal": 56,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 6464.158786,
+      "candidateTtftMs": 521.317476,
+      "stableTotalMs": 23742.430905,
+      "candidateTotalMs": 8469.636242
+    },
+    {
+      "traceId": "29f67c1f-c418-4b05-bb05-a3f90a73db8b",
+      "ordinal": 60,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 10543.296282,
+      "candidateTotalMs": 5034.277609
+    },
+    {
+      "traceId": "8f83ed06-31f4-42ed-9790-fee1cf46ca88",
+      "ordinal": 61,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 2509.999888,
+      "candidateTtftMs": 886.404504,
+      "stableTotalMs": 2828.027228,
+      "candidateTotalMs": 1011.955927
+    },
+    {
+      "traceId": "4b41b538-e03a-4f4b-b839-432f132e72ac",
+      "ordinal": 63,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 2809.47281,
+      "candidateTtftMs": 1389.344978,
+      "stableTotalMs": 3524.842987,
+      "candidateTotalMs": 1882.735628
+    },
+    {
+      "traceId": "c6bf4c59-322b-4619-b969-3c4fba567ce0",
+      "ordinal": 65,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 19079.750795,
+      "candidateTotalMs": 4490.685811
+    },
+    {
+      "traceId": "c45277f2-9a61-4032-b926-1e2ba7dd3fe5",
+      "ordinal": 68,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 13191.569906,
+      "candidateTotalMs": 4301.22266
+    },
+    {
+      "traceId": "d1da2ad0-7510-4cfc-aceb-8b66125aa063",
+      "ordinal": 69,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": true,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 18199.604725,
+      "candidateTotalMs": 4856.378895
+    },
+    {
+      "traceId": "5d1b8634-bcbc-4df2-b229-79ba7d40427e",
+      "ordinal": 70,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 45468.075742,
+      "candidateTotalMs": 8393.449825
+    },
+    {
+      "traceId": "2be5ccd8-1a63-4ce7-be52-4f2729db4dbe",
+      "ordinal": 74,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 12367.88488,
+      "candidateTotalMs": 2743.106911
+    },
+    {
+      "traceId": "770f16f5-2701-4f68-b05a-57631948d35f",
+      "ordinal": 79,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 27771.712652,
+      "candidateTotalMs": 10307.738613
+    },
+    {
+      "traceId": "b2e900d4-51ba-43ca-9814-b62b2ef5fe2a",
+      "ordinal": 80,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 4710.766211,
+      "candidateTtftMs": 844.000718,
+      "stableTotalMs": 5092.274976,
+      "candidateTotalMs": 980.507877
+    },
+    {
+      "traceId": "fe7a0246-8520-4174-84a3-c0701e3478c1",
+      "ordinal": 81,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 13325.604279,
+      "candidateTotalMs": 5095.491657
+    },
+    {
+      "traceId": "4eae2a4f-8e86-4f0b-bc97-2c47e8d15edc",
+      "ordinal": 84,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 32486.270861,
+      "candidateTotalMs": 8503.807025
+    },
+    {
+      "traceId": "efacffc2-c50a-48d0-8bb6-7af4e01a5988",
+      "ordinal": 85,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 2311.859332,
+      "candidateTotalMs": 1393.51475
+    },
+    {
+      "traceId": "7a825b83-4757-4e57-859d-6af693370cbf",
+      "ordinal": 91,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 2284.377174,
+      "candidateTotalMs": 1884.537551
+    },
+    {
+      "traceId": "153bee0f-39ae-4eb9-95a9-8147a6ba8943",
+      "ordinal": 92,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": true,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 15983.166727,
+      "candidateTotalMs": 8039.932123
+    },
+    {
+      "traceId": "68b2ecb4-b186-48e0-a8c1-3400a1f5a765",
+      "ordinal": 94,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": true,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": 7501.480758,
+      "candidateTtftMs": 536.385872,
+      "stableTotalMs": 26189.577128,
+      "candidateTotalMs": 7540.628349
+    }
+  ]
+}

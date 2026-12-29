@@ -172,6 +172,24 @@ func TestAdvisory(t *testing.T) {
 			}
 		})
 	}
+	// An A/A run noisier than the limit is called out, because the verdict
+	// does not subtract it.
+	noisy, quiet := input(t, 0.05, 30, 0, 70, 0), input(t, 0.05, 30, 0, 70, 0)
+	noisy.Noise, noisy.NoiseMembers = noisy.Run, input(t, 0.05, 20, 0, 80, 0).Members
+	quiet.Noise, quiet.NoiseMembers = quiet.Run, input(t, 0.05, 1, 0, 99, 0).Members
+	for in, want := range map[*Input]bool{&noisy: true, &quiet: false} {
+		r, err := Compute(*in)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := false
+		for _, w := range r.Validity.Warnings {
+			got = got || strings.Contains(w, "noise floor (")
+		}
+		if got != want {
+			t.Errorf("noise floor %d/%d: warning present = %t, want %t", r.Evidence.NoiseFloor.Numerator, r.Evidence.NoiseFloor.Denominator, got, want)
+		}
+	}
 	// A latency limit that is clearly broken fails even with no regressions.
 	in := input(t, 0.05, 0, 0, 300, 0)
 	for i := range in.Members {

@@ -1,6 +1,6 @@
 # shadowlane: architecture
 
-> This document is the plan. [README.md](README.md#what-is-built-and-what-is-not) lists what v0.1 contains today and where it differs: no table partitions, payloads stored as text, prices declared inline in the run spec, and no Terraform, OpenTelemetry or CPU-model demo yet.
+> This document is the plan. [README.md](README.md#what-is-built-and-what-is-not) lists what v0.1 contains today and where it differs: no table partitions, payloads stored as text, prices declared inline in the run spec, and no Terraform or OpenTelemetry yet.
 
 Written 2026-12-29 from two independent plans, [`docs/plans/fable-plan.md`](docs/plans/fable-plan.md) (Claude Fable 5.2) and [`docs/plans/astra-plan.md`](docs/plans/astra-plan.md) (GPT-6.3 Astra). Every point where they disagreed is recorded in [`docs/decisions.md`](docs/decisions.md). Nothing here is built or measured. Every performance figure is a target, and every example result is invented. Section 18 lists what was not verified.
 

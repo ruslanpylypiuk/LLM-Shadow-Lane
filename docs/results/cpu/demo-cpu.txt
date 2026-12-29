@@ -1,0 +1,65 @@
+== model weights in ~/.cache/shadowlane/models
+  2.49 GB  Phi-4-mini-instruct-Q4_K_M.gguf
+  1.12 GB  qwen2.5-1.5b-instruct-q4_k_m.gguf
+  1.89 GB  qwen2.5-1.5b-instruct-q8_0.gguf
+== start llama.cpp: stable (Q8_0), candidate (Q4_K_M), judge (Phi-4-mini)
+schema up to date (1 applied now)
+== judge calibration: 30 draft-labelled pairs and 120 seeded pairs, each asked in both orders (about an hour on 4 vCPUs)
+calibrating judge phi-4-mini-instruct-q4_k_m at judge: 150 pairs, 300 calls
+  human   labels draft-labels     agreement 23/30 (95% CI 59%–88%) · swap disagreements 4 · abstained 1 · invalid 1 · unavailable 0 · chose first 49%
+  seeded  labels by-construction  agreement 118/120 (95% CI 94%–100%) · swap disagreements 2 · abstained 0 · invalid 0 · unavailable 0 · chose first 49%
+== open the A/A run and the candidate run, then send 100 requests through the proxy
+run cpu-aa is open: admitting exact captures of stable qwen2.5-1.5b-instruct-q8_0 until 2026-12-29T22:24:40Z or 1000 members
+run cpu-shadow is open: admitting exact captures of stable qwen2.5-1.5b-instruct-q8_0 until 2026-12-29T22:24:40Z or 1000 members
+sent 100 · complete answers 100 (50 streamed) · client errors 0
+run cpu-aa closed: no new members; admitted members keep draining
+run cpu-shadow closed: no new members; admitted members keep draining
+RUN     MODE    STATUS  MEMBERS  PENDING  SPENT  RESERVED  BUDGET  DEADLINE
+cpu-aa  shadow  sealed  95       0        0      0         0       2026-12-29T22:24:40Z
+RUN         MODE    STATUS  MEMBERS  PENDING  SPENT  RESERVED  BUDGET  DEADLINE
+cpu-shadow  shadow  sealed  95       0        0      0         0       2026-12-29T22:24:40Z
+== noise floor: the stable model against itself
+run          cpu-aa (shadow, complete, synthetic traffic)
+compared     stable qwen2.5-1.5b-instruct-q8_0  vs  candidate qwen2.5-1.5b-instruct-q8_0 (qwen2.5-1.5b-instruct)
+regressions  7 / 60 evaluated = 11.7% (95% CI 5.8% to 22.2%)
+coverage     63.2% of 95 selected · sensitivity range 7.4% to 44.2%
+outcomes     8 improvements · 45 ties · 35 unresolved · 0 candidate failures · 0 not run · 0 pending
+               unresolved/judge_disagreement            35
+why          incorrect 7 · off_topic 4 · incomplete 3 · format 1 · language 1 · tool_arguments 1
+direction    7 worse vs 8 better, p = 1.000 (exact two-sided binomial, ties dropped)
+judge        63 pairs · order agreement 44.4% · swap disagreements 35 · first-position rate 45.7%
+ttft         p50 4042 -> 2063 ms · p95 8167 -> 3757 ms (delta -4410 ms, CI -6956 to -2293) · 30 pairs
+total        p50 7514 -> 4386 ms · p95 32486 -> 14798 ms (delta -17688 ms, CI -24464 to -7851) · 95 pairs
+spend        candidate $0.0000 · judge $0.0000 · unknown $0.0000 · budget $0.0000
+funnel       100 incoming · 100 sampled · 100 handed off · 100 stored · 95 admitted (all traffic in the window)
+warning      Generated requests against real models: this report describes these models on this workload, not on anyone's production traffic.
+warning      The "human" golden set has draft labels that no human has reviewed yet; its agreement figure is provisional.
+warning      No A/A run was declared, so the noise floor of this pipeline was not measured.
+== report: Q4_K_M against Q8_0
+run          cpu-shadow (shadow, complete, synthetic traffic)
+compared     stable qwen2.5-1.5b-instruct-q8_0  vs  candidate qwen2.5-1.5b-instruct-q4_k_m (qwen2.5-1.5b-instruct)
+regressions  13 / 58 evaluated = 22.4% (95% CI 13.6% to 34.7%)
+coverage     61.1% of 95 selected · sensitivity range 13.7% to 52.6%
+outcomes     6 improvements · 39 ties · 37 unresolved · 0 candidate failures · 0 not run · 0 pending
+               unresolved/judge_disagreement            36
+               unresolved/judge_invalid                 1
+why          incomplete 8 · incorrect 6 · off_topic 6 · format 3 · tool_arguments 2
+direction    13 worse vs 6 better, p = 0.167 (exact two-sided binomial, ties dropped)
+judge        66 pairs · order agreement 43.9% · swap disagreements 36 · first-position rate 42.1%
+noise floor  11.7% (7 / 60) from A/A run cpu-aa
+ttft         p50 4042 -> 1774 ms · p95 8167 -> 4003 ms (delta -4164 ms, CI -7218 to -1773) · 30 pairs
+total        p50 7514 -> 4201 ms · p95 32486 -> 18121 ms (delta -14365 ms, CI -24446 to -1193) · 95 pairs
+spend        candidate $0.0000 · judge $0.0000 · unknown $0.0000 · budget $0.0000
+funnel       100 incoming · 100 sampled · 100 handed off · 100 stored · 95 admitted (all traffic in the window)
+advisory     FAIL: regression rate lower bound 13.6% is above the 5.0% limit; coverage is below the 90% minimum; judge agreement with the labelled set is 77%, below the 80% minimum
+warning      Generated requests against real models: this report describes these models on this workload, not on anyone's production traffic.
+warning      The "human" golden set has draft labels that no human has reviewed yet; its agreement figure is provisional.
+advisory exit code: 1 (0 pass, 1 fail, 2 inconclusive)
+== artifacts
+SHA256SUMS
+aa-report.json
+calibration.json
+logs
+report-private.html
+report.html
+report.json

@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shadowlane report · cpu-shadow</title>
+<style>
+:root {
+  --bg: #fbfaf8; --panel: #ffffff; --ink: #1c1b19; --muted: #6b6861; --line: #e4e1da;
+  --bad: #b3261e; --bad-bg: #fbe9e7; --good: #1f6f43; --good-bg: #e4f3ea;
+  --warn: #8a5a00; --warn-bg: #fdf1d8; --neutral-bg: #efede8; --accent: #2f4f6f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161513; --panel: #1f1e1b; --ink: #ecebe7; --muted: #a09c93; --line: #34322d;
+    --bad: #ff8a80; --bad-bg: #3b1d1a; --good: #7fd3a2; --good-bg: #173426;
+    --warn: #f2c66d; --warn-bg: #3a2d10; --neutral-bg: #2a2925; --accent: #9bbbe0;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 16px; margin: 36px 0 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+p { margin: 6px 0; }
+.sub { color: var(--muted); }
+.mono, td.num, code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
+.badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--neutral-bg); }
+.badge.regression, .badge.fail, .badge.candidate_failure { background: var(--bad-bg); color: var(--bad); }
+.badge.improvement, .badge.pass, .badge.complete { background: var(--good-bg); color: var(--good); }
+.badge.unresolved, .badge.inconclusive, .badge.incomplete, .badge.cancelled, .badge.pending, .badge.not_run { background: var(--warn-bg); color: var(--warn); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 20px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.card .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+.card .v { font-size: 30px; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; }
+.card .d { color: var(--muted); font-size: 13px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+th, td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+.bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--neutral-bg); margin: 10px 0 6px; }
+.bar span { display: block; }
+.bar .regression { background: var(--bad); } .bar .improvement { background: var(--good); }
+.bar .tie { background: var(--accent); opacity: .55; } .bar .other { background: var(--warn); opacity: .7; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+ul.warn { list-style: none; padding: 0; margin: 0; }
+ul.warn li { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; }
+.private { background: var(--bad-bg); color: var(--bad); border-radius: 8px; padding: 10px 14px; margin-top: 16px; font-weight: 600; }
+details.case { border-top: 1px solid var(--line); }
+details.case summary { cursor: pointer; padding: 6px 0; color: var(--accent); font-size: 13px; }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+pre { background: var(--neutral-bg); border-radius: 8px; padding: 10px 12px; margin: 4px 0 10px; white-space: pre-wrap; word-break: break-word; max-height: 320px; overflow: auto; }
+.lbl { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.flag { color: var(--bad); font-weight: 600; }
+footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+@media (max-width: 700px) { .cmp { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<h1>cpu-shadow <span class="badge complete">complete</span> <span class="badge fail">advisory: fail</span></h1>
+<p class="sub">shadow run · synthetic traffic · stable <code>qwen2.5-1.5b-instruct-q8_0</code> vs candidate <code>qwen2.5-1.5b-instruct-q4_k_m</code> (model <code>qwen2.5-1.5b-instruct</code>, endpoint <code>candidate-q4</code>)</p>
+
+
+<div class="cards">
+  <div class="card"><div class="k">Regression rate</div><div class="v">22.4%</div>
+    <div class="d">13 of 58 evaluated · 95% CI 13.6% to 34.7%</div></div>
+  <div class="card"><div class="k">Coverage</div><div class="v">61.1%</div>
+    <div class="d">58 evaluated of 95 selected · if the rest were all fine or all bad: 13.7% to 52.6%</div></div>
+  <div class="card"><div class="k">p95 time to first token</div>
+    <div class="v">-4164 ms</div>
+    <div class="d">8167 → 4003 ms · CI -7218 to -1773 · 30 pairs</div>
+    </div>
+  <div class="card"><div class="k">Cost per request</div>
+    <div class="v">n/a</div><div class="d">no pair priced on both arms, or stable price is zero</div></div>
+</div>
+
+<div class="panel" style="margin-top:12px">
+  <div class="bar" role="img" aria-label="Outcome split">
+    <span class="regression" style="width:13.68421052631579%"></span>
+    <span class="improvement" style="width:6.315789473684211%"></span>
+    <span class="tie" style="width:41.05263157894737%"></span>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--bad)"></i>13 regressions</span>
+    <span><i style="background:var(--good)"></i>6 improvements</span>
+    <span><i style="background:var(--accent);opacity:.55"></i>39 ties</span>
+    <span><i style="background:var(--neutral-bg)"></i>37 unresolved · 0 candidate failures · 0 not run · 0 pending</span>
+  </div>
+  <p class="sub">Direction: 13 worse against 6 better, p = 0.167 (exact two-sided binomial, ties dropped).</p>
+  <p class="sub">Noise floor: 11.7% (7 of 60) regressions in A/A run <code>cpu-aa</code>, where nothing changed.</p>
+</div>
+
+
+<h2>Advisory verdict</h2>
+<div class="panel">
+  <p><span class="badge fail">FAIL</span> This is advice against the policy the run declared. shadowlane does not promote or block anything.</p>
+  <ul><li>regression rate lower bound 13.6% is above the 5.0% limit</li><li>coverage is below the 90% minimum</li><li>judge agreement with the labelled set is 77%, below the 80% minimum</li></ul>
+  
+  <p class="sub">Policy: regression rate ≤ 5.0% at 95.0% confidence · coverage ≥ 90.0% · judge agreement with the labelled set ≥ 80.0%</p>
+</div>
+
+
+
+<h2>Read this first</h2>
+<ul class="warn"><li>Generated requests against real models: this report describes these models on this workload, not on anyone&#39;s production traffic.</li><li>The &#34;human&#34; golden set has draft labels that no human has reviewed yet; its agreement figure is provisional.</li></ul>
+
+
+<h2>Why members ended where they did</h2>
+<table>
+<tr><th>Outcome</th><th>Detail</th><th class="num">Members</th></tr>
+<tr><td>evaluated</td><td>decided by deterministic</td><td class="num">29</td></tr><tr><td>evaluated</td><td>decided by judge</td><td class="num">29</td></tr>
+<tr><td><span class="badge regression">regression</span></td><td>incomplete</td><td class="num">8</td></tr><tr><td><span class="badge regression">regression</span></td><td>incorrect</td><td class="num">6</td></tr><tr><td><span class="badge regression">regression</span></td><td>off_topic</td><td class="num">6</td></tr><tr><td><span class="badge regression">regression</span></td><td>format</td><td class="num">3</td></tr><tr><td><span class="badge regression">regression</span></td><td>tool_arguments</td><td class="num">2</td></tr>
+<tr><td>not evaluated</td><td>unresolved/judge_disagreement</td><td class="num">36</td></tr><tr><td>not evaluated</td><td>unresolved/judge_invalid</td><td class="num">1</td></tr>
+</table>
+
+<h2>Capture funnel</h2>
+
+<table>
+<tr><th>Event</th><th class="num">Total</th><th class="num">&lt; 4 KiB</th><th class="num">&lt; 16 KiB</th><th class="num">&lt; 64 KiB</th><th class="num">≥ 64 KiB</th></tr>
+<tr><td>incoming</td><td class="num">100</td><td class="num">100</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td>sampled</td><td class="num">100</td><td class="num">100</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td>handed off</td><td class="num">100</td><td class="num">100</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td>stored</td><td class="num">100</td><td class="num">100</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td>transformed</td><td class="num">5</td><td class="num">5</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td>admitted</td><td class="num">95</td><td class="num">95</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+</table>
+<p class="sub">1 proxy process(es), 2026-12-29 16:24:40Z to 2026-12-29 16:42:59Z. Differences of cumulative proxy counters, snapshotted about every 10 s, so the window edges are approximate. Counts cover every chat request the proxies saw, not only this run.</p>
+
+
+<h2>Strata</h2>
+<table>
+<tr><th>Dimension</th><th>Value</th><th class="num">Selected</th><th class="num">Regressions</th><th class="num">Evaluated</th><th class="num">Rate</th><th class="num">95% CI</th></tr>
+<tr><td>size</td><td>lt4k</td><td class="num">95</td><td class="num">13</td><td class="num">58</td><td class="num">22.4%</td><td class="num">13.6% – 34.7%</td></tr><tr><td>stream</td><td>false</td><td class="num">50</td><td class="num">3</td><td class="num">29</td><td class="num">10.3%</td><td class="num">3.6% – 26.4%</td></tr><tr><td>stream</td><td>true</td><td class="num">45</td><td class="num">10</td><td class="num">29</td><td class="num">34.5%</td><td class="num">19.9% – 52.7%</td></tr><tr><td>tools</td><td>false</td><td class="num">75</td><td class="num">10</td><td class="num">40</td><td class="num">25.0%</td><td class="num">14.2% – 40.2%</td></tr><tr><td>tools</td><td>true</td><td class="num">20</td><td class="num">3</td><td class="num">18</td><td class="num">16.7%</td><td class="num">5.8% – 39.2%</td></tr>
+</table>
+
+
+
+<h2>Judge</h2>
+
+<table>
+<tr><th>Pairs judged in both orders</th><th class="num">Same result both ways</th><th class="num">Swap disagreements</th><th class="num">Abstained</th><th class="num">Invalid</th><th class="num">Chose first position</th><th class="num">Failed calls</th></tr>
+<tr><td>66</td><td class="num">29 (43.9%)</td><td class="num">36</td><td class="num">0</td><td class="num">1</td><td class="num">42.1%</td><td class="num">0 of 132</td></tr>
+</table>
+
+
+<table style="margin-top:8px">
+<tr><th>Golden set</th><th>Labels</th><th class="num">Agreement</th><th class="num">95% CI</th><th class="num">Swap disagreements</th><th class="num">Abstained</th><th class="num">Invalid</th></tr>
+<tr><td>human</td><td>draft-labels</td><td class="num">23 / 30</td><td class="num">59.1% – 88.2%</td><td class="num">4</td><td class="num">1</td><td class="num">1</td></tr><tr><td>seeded</td><td>by-construction</td><td class="num">118 / 120</td><td class="num">94.1% – 99.5%</td><td class="num">2</td><td class="num">0</td><td class="num">0</td></tr>
+</table>
+<p class="sub">Calibrated 2026-12-29 16:24:39Z for judge <code>phi-4-mini-instruct-q4_k_m</code>, rubric <code>default-v1</code>. Pairs the judge did not resolve count as misses.</p>
+
+
+
+<h2>Latency</h2>
+<table>
+<tr><th>Metric</th><th class="num">Pairs</th><th class="num">Missing</th><th class="num">p50 stable → candidate</th><th class="num">p50 delta (CI)</th><th class="num">p95 stable → candidate</th><th class="num">p95 delta (CI)</th></tr>
+<tr><td>ttft (ms)</td><td class="num">30</td><td class="num">65</td>
+<td class="num">4042 → 1774</td><td class="num">-2268 (-2936 to -901)</td>
+<td class="num">8167 → 4003</td><td class="num">-4164 (-7218 to -1773)</td>
+</tr><tr><td>total (ms)</td><td class="num">95</td><td class="num">0</td>
+<td class="num">7514 → 4201</td><td class="num">-3313 (-5986 to -1733)</td>
+<td class="num">32486 → 18121</td><td class="num">-14365 (-24446 to -1193)</td>
+</tr><tr><td>first byte (ms)</td><td class="num">95</td><td class="num">0</td>
+<td class="num">1438 → 782</td><td class="num">-656 (-1984 to -1)</td>
+<td class="num">27771 → 13935</td><td class="num">-13836 (-24446 to -271)</td>
+</tr>
+</table>
+<p class="sub">Percentiles are nearest-rank on matched pairs; delta is candidate minus stable. The candidate is called after the stable response completes, so the two arms did not run under the same load. Queue time is reported separately and is not part of inference latency. Interval: percentile bootstrap on matched pairs, 2000 resamples, seeded, 95%. Queue delay before the candidate call: p50 4738237 ms, p95 7540686 ms.</p>
+
+<h2>Cost</h2>
+
+<table>
+<tr><th>Per-request comparison</th><th class="num">Priced pairs</th><th class="num">Unpriced</th><th class="num">Stable</th><th class="num">Candidate</th><th class="num">Savings</th></tr>
+<tr><td>Price table <code>self-hosted</code></td><td class="num">95</td><td class="num">0</td><td class="num">$0.0000</td><td class="num">$0.0000</td><td class="num">n/a</td></tr>
+</table>
+<table style="margin-top:8px">
+<tr><th>What this run cost</th><th class="num">Candidate calls</th><th class="num">Judge calls</th><th class="num">Of which failed calls</th><th class="num">Unreconciled</th><th class="num">Budget</th></tr>
+<tr><td>Experiment spend</td><td class="num">$0.0000</td><td class="num">$0.0000</td><td class="num">$0.0000</td><td class="num">$0.0000</td><td class="num">$0.0000</td></tr>
+</table>
+<p class="sub">Prices are declared by the operator in the run spec. For self-hosted models they are not provider bills, and infrastructure cost is not measured. Tokens on priced pairs: stable 16101 in / 2408 out, candidate 16101 in / 2684 out.</p>
+
+
+<h2>Cases</h2>
+<table>
+<tr><th class="num">#</th><th>Trace</th><th>Outcome</th><th>Why</th><th>Shape</th><th class="num">TTFT ms</th><th class="num">Total ms</th></tr>
+
+<tr><td class="num">2</td><td class="mono">39ce8335</td>
+<td><span class="badge regression">regression</span></td>
+<td>incomplete, off_topic <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">4328 → 3496</td><td class="num">14020 → 10282</td></tr>
+
+<tr><td class="num">12</td><td class="mono">eef7dc31</td>
+<td><span class="badge regression">regression</span></td>
+<td>format, tool_arguments <span class="sub">(judge)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → 4521</td><td class="num">6616 → 14718</td></tr>
+
+<tr><td class="num">16</td><td class="mono">74666374</td>
+<td><span class="badge regression">regression</span></td>
+<td>incomplete, off_topic <span class="sub">(judge)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">6504 → 6587</td></tr>
+
+<tr><td class="num">18</td><td class="mono">f6c8afe6</td>
+<td><span class="badge regression">regression</span></td>
+<td>incorrect, format, off_topic, tool_arguments <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">4230 → 2592</td><td class="num">13786 → 9117</td></tr>
+
+<tr><td class="num">30</td><td class="mono">0f649442</td>
+<td><span class="badge regression">regression</span></td>
+<td>incomplete <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">7387 → 6026</td></tr>
+
+<tr><td class="num">36</td><td class="mono">9a5b7ace</td>
+<td><span class="badge regression">regression</span></td>
+<td>incomplete <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">9672 → 5379</td></tr>
+
+<tr><td class="num">37</td><td class="mono">1f4ba979</td>
+<td><span class="badge regression">regression</span></td>
+<td>incorrect, off_topic, format <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">4863 → 1615</td><td class="num">14815 → 6651</td></tr>
+
+<tr><td class="num">40</td><td class="mono">d695e29c</td>
+<td><span class="badge regression">regression</span></td>
+<td>incomplete, off_topic, incorrect <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">8167 → 2002</td><td class="num">32440 → 10509</td></tr>
+
+<tr><td class="num">44</td><td class="mono">b73a134d</td>
+<td><span class="badge regression">regression</span></td>
+<td>incorrect, incomplete <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">2065 → 1298</td><td class="num">2353 → 1510</td></tr>
+
+<tr><td class="num">48</td><td class="mono">962514b4</td>
+<td><span class="badge regression">regression</span></td>
+<td>incorrect <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">2854 → 1727</td><td class="num">3317 → 1976</td></tr>
+
+<tr><td class="num">49</td><td class="mono">ee2d1c7b</td>
+<td><span class="badge regression">regression</span></td>
+<td>incomplete <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">9692 → 13506</td></tr>
+
+<tr><td class="num">90</td><td class="mono">19351b7c</td>
+<td><span class="badge regression">regression</span></td>
+<td>incorrect <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">3762 → 1997</td><td class="num">5126 → 2529</td></tr>
+
+<tr><td class="num">92</td><td class="mono">153bee0f</td>
+<td><span class="badge regression">regression</span></td>
+<td>off_topic, incomplete <span class="sub">(judge)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">15983 → 8845</td></tr>
+
+<tr><td class="num">1</td><td class="mono">0f52efbf</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">9975 → 5665</td></tr>
+
+<tr><td class="num">6</td><td class="mono">fc1e590f</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">2699 → 3889</td><td class="num">3017 → 4201</td></tr>
+
+<tr><td class="num">10</td><td class="mono">a93873db</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">2495 → 4003</td><td class="num">3325 → 5022</td></tr>
+
+<tr><td class="num">13</td><td class="mono">9747ebf6</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">14913 → 13598</td></tr>
+
+<tr><td class="num">14</td><td class="mono">dac7f0a0</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">3421 → 2355</td><td class="num">4073 → 2682</td></tr>
+
+<tr><td class="num">19</td><td class="mono">390b174f</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">2799 → 1679</td></tr>
+
+<tr><td class="num">20</td><td class="mono">5493f118</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">3665 → 2038</td></tr>
+
+<tr><td class="num">21</td><td class="mono">6fdd0833</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">4754 → 4691</td><td class="num">15356 → 13155</td></tr>
+
+<tr><td class="num">28</td><td class="mono">97c00712</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">1439 → 1265</td></tr>
+
+<tr><td class="num">29</td><td class="mono">2785013b</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">2562 → 2106</td><td class="num">2863 → 2326</td></tr>
+
+<tr><td class="num">31</td><td class="mono">a867788d</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → 1447</td><td class="num">7547 → 8922</td></tr>
+
+<tr><td class="num">32</td><td class="mono">315c7a47</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">17435 → 9091</td></tr>
+
+<tr><td class="num">33</td><td class="mono">e3909726</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">1726 → 1403</td><td class="num">2145 → 1582</td></tr>
+
+<tr><td class="num">38</td><td class="mono">2d5abc46</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">3138 → 1981</td></tr>
+
+<tr><td class="num">39</td><td class="mono">b4185785</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">7514 → 2929</td></tr>
+
+<tr><td class="num">42</td><td class="mono">9757e108</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">1398 → 1212</td><td class="num">1559 → 1355</td></tr>
+
+<tr><td class="num">54</td><td class="mono">edd1ecc9</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">14364 → 5199</td></tr>
+
+<tr><td class="num">55</td><td class="mono">e6be5608</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">18392 → 3706</td></tr>
+
+<tr><td class="num">57</td><td class="mono">c02d76ac</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">5664 → 1603</td></tr>
+
+<tr><td class="num">58</td><td class="mono">75a3bc2a</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">5017 → 1395</td></tr>
+
+<tr><td class="num">62</td><td class="mono">ab38811d</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">13190 → 4485</td></tr>
+
+<tr><td class="num">63</td><td class="mono">4b41b538</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">2809 → 1187</td><td class="num">3525 → 1448</td></tr>
+
+<tr><td class="num">64</td><td class="mono">f6263686</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">24482 → 7618</td></tr>
+
+<tr><td class="num">66</td><td class="mono">afee5d40</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">3919 → 713</td></tr>
+
+<tr><td class="num">67</td><td class="mono">b23b9afd</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">4447 → 1001</td><td class="num">5014 → 1180</td></tr>
+
+<tr><td class="num">68</td><td class="mono">c45277f2</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">13192 → 2980</td></tr>
+
+<tr><td class="num">71</td><td class="mono">2fa7603f</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">7193 → 1389</td><td class="num">9128 → 1631</td></tr>
+
+<tr><td class="num">72</td><td class="mono">1ac184b7</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">3520 → 1509</td></tr>
+
+<tr><td class="num">75</td><td class="mono">1d7b45ff</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">10714 → 1774</td><td class="num">38664 → 7952</td></tr>
+
+<tr><td class="num">76</td><td class="mono">091b48e6</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">4565 → 1981</td></tr>
+
+<tr><td class="num">77</td><td class="mono">c4278d0a</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">3617 → 1125</td></tr>
+
+<tr><td class="num">82</td><td class="mono">a0153e80</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">4705 → 1555</td><td class="num">7500 → 1851</td></tr>
+
+<tr><td class="num">86</td><td class="mono">55ce7680</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">4366 → 1622</td><td class="num">6883 → 1911</td></tr>
+
+<tr><td class="num">87</td><td class="mono">24d4c8a3</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">16022 → 6274</td></tr>
+
+<tr><td class="num">89</td><td class="mono">c94e441f</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">24018 → 18887</td></tr>
+
+<tr><td class="num">93</td><td class="mono">99860493</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_invalid <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">11935 → 3438</td></tr>
+
+<tr><td class="num">94</td><td class="mono">68b2ecb4</td>
+<td><span class="badge unresolved">unresolved</span></td>
+<td>judge_disagreement <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">7501 → 2027</td><td class="num">26190 → 7275</td></tr>
+
+<tr><td class="num">35</td><td class="mono">448ca026</td>
+<td><span class="badge improvement">improvement</span></td>
+<td>off_topic, format <span class="sub">(judge)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">6307 → 4762</td></tr>
+
+<tr><td class="num">41</td><td class="mono">a7ff899b</td>
+<td><span class="badge improvement">improvement</span></td>
+<td>incorrect, refusal, tool_arguments <span class="sub">(judge)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">9529 → 21433</td></tr>
+
+<tr><td class="num">47</td><td class="mono">e88cfb45</td>
+<td><span class="badge improvement">improvement</span></td>
+<td>incomplete <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">1888 → 1553</td></tr>
+
+<tr><td class="num">52</td><td class="mono">eff429e4</td>
+<td><span class="badge improvement">improvement</span></td>
+<td>incorrect <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">4042 → 2155</td><td class="num">4874 → 2507</td></tr>
+
+<tr><td class="num">59</td><td class="mono">eddcbdc0</td>
+<td><span class="badge improvement">improvement</span></td>
+<td>incorrect, format, off_topic <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">5353 → 1651</td><td class="num">20373 → 7116</td></tr>
+
+<tr><td class="num">88</td><td class="mono">03fcc660</td>
+<td><span class="badge improvement">improvement</span></td>
+<td>incorrect, incomplete, off_topic <span class="sub">(judge)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → 2424</td><td class="num">13870 → 33876</td></tr>
+
+<tr><td class="num">3</td><td class="mono">ff061d9b</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">35069 → 36319</td></tr>
+
+<tr><td class="num">4</td><td class="mono">437c8c6a</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">1905 → 3656</td><td class="num">2061 → 3886</td></tr>
+
+<tr><td class="num">5</td><td class="mono">c474ba1e</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">5655 → 9880</td></tr>
+
+<tr><td class="num">7</td><td class="mono">39bb9da2</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">13846 → 18121</td></tr>
+
+<tr><td class="num">8</td><td class="mono">fe3aa1b6</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">8602 → 15639</td></tr>
+
+<tr><td class="num">9</td><td class="mono">66f7226b</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">1190 → 1911</td></tr>
+
+<tr><td class="num">11</td><td class="mono">84a71642</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">4516 → 5530</td></tr>
+
+<tr><td class="num">15</td><td class="mono">c50b8505</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">1453 → 1818</td></tr>
+
+<tr><td class="num">17</td><td class="mono">4099bd1a</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">4564 → 2781</td></tr>
+
+<tr><td class="num">22</td><td class="mono">a1544530</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">10200 → 5825</td></tr>
+
+<tr><td class="num">23</td><td class="mono">968c7be4</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">928 → 646</td><td class="num">1068 → 733</td></tr>
+
+<tr><td class="num">24</td><td class="mono">ca3b94e9</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">3899 → 2543</td></tr>
+
+<tr><td class="num">25</td><td class="mono">c6440013</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">2928 → 2355</td><td class="num">3254 → 2548</td></tr>
+
+<tr><td class="num">26</td><td class="mono">b5a6110c</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">14292 → 8681</td></tr>
+
+<tr><td class="num">27</td><td class="mono">34d7f310</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">6217 → 4447</td></tr>
+
+<tr><td class="num">34</td><td class="mono">719fd686</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">1067 → 777</td></tr>
+
+<tr><td class="num">43</td><td class="mono">903c6fa9</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">8467 → 6875</td></tr>
+
+<tr><td class="num">45</td><td class="mono">57498f82</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">14590 → 11655</td></tr>
+
+<tr><td class="num">46</td><td class="mono">5b7bc0e8</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">5875 → 5163</td></tr>
+
+<tr><td class="num">50</td><td class="mono">a358434a</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">15001 → 9991</td></tr>
+
+<tr><td class="num">51</td><td class="mono">37d3cae9</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">28794 → 9719</td></tr>
+
+<tr><td class="num">53</td><td class="mono">58fa9dc6</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">2106 → 783</td></tr>
+
+<tr><td class="num">56</td><td class="mono">f4b1c819</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">6464 → 2118</td><td class="num">23742 → 8182</td></tr>
+
+<tr><td class="num">60</td><td class="mono">29f67c1f</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">10543 → 3946</td></tr>
+
+<tr><td class="num">61</td><td class="mono">8f83ed06</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">2510 → 718</td><td class="num">2828 → 805</td></tr>
+
+<tr><td class="num">65</td><td class="mono">c6bf4c59</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">19080 → 3570</td></tr>
+
+<tr><td class="num">69</td><td class="mono">d1da2ad0</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(judge)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">18200 → 7274</td></tr>
+
+<tr><td class="num">70</td><td class="mono">5d1b8634</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">45468 → 8158</td></tr>
+
+<tr><td class="num">73</td><td class="mono">7cedfc7b</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(judge)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">24309 → 4120</td></tr>
+
+<tr><td class="num">74</td><td class="mono">2be5ccd8</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">12368 → 2417</td></tr>
+
+<tr><td class="num">78</td><td class="mono">de0796cc</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">5714 → 1927</td><td class="num">27538 → 7435</td></tr>
+
+<tr><td class="num">79</td><td class="mono">770f16f5</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(judge)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">27772 → 9765</td></tr>
+
+<tr><td class="num">80</td><td class="mono">b2e900d4</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">4711 → 1106</td><td class="num">5092 → 1219</td></tr>
+
+<tr><td class="num">81</td><td class="mono">fe7a0246</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">13326 → 2294</td></tr>
+
+<tr><td class="num">83</td><td class="mono">f001126e</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">38381 → 13935</td></tr>
+
+<tr><td class="num">84</td><td class="mono">4eae2a4f</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">32486 → 7259</td></tr>
+
+<tr><td class="num">85</td><td class="mono">efacffc2</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">2312 → 994</td></tr>
+
+<tr><td class="num">91</td><td class="mono">7a825b83</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">2284 → 1681</td></tr>
+
+<tr><td class="num">95</td><td class="mono">38667ea0</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">2742 → 1190</td></tr>
+
+</table>
+
+
+<h2>What was compared</h2>
+<table>
+<tr><th>Field</th><th>Value</th></tr>
+<tr><td>Run</td><td class="mono">7ee3d464-2c0b-4bb6-9102-20bc5913a7e9 · created 2026-12-29 16:24:40Z · closed 2026-12-29 16:42:59Z · sealed 2026-12-29 18:52:01Z</td></tr>
+
+<tr><td>Revisions</td><td>Both revisions are declared by the operator and not verified by shadowlane.</td></tr>
+<tr><td>Capture policy</td><td class="mono">p1 · route chat</td></tr>
+<tr><td>Scoring</td><td>deterministic contract checks, then a blind pairwise judge in both orders; only matching results count</td></tr>
+<tr><td>Judge</td><td class="mono">phi-4-mini-instruct-q4_k_m at judge · rubric default-v1 sha256:1…</td></tr>
+<tr><td>Seed</td><td class="mono">42</td></tr>
+<tr><td>Digests</td><td class="mono">spec sha256:e4e7b3cc5447f6e7284a9f2b7244842482ca354d3143835f759509d9adf26a2e<br>cohort sha256:b3ce01d2830cb3143108775fbc168eef3ecd7e83e5b516cd2f5045e81ecedbab</td></tr>
+<tr><td>Build</td><td class="mono">feffd94</td></tr>
+</table>
+
+<h2>Assumptions</h2>
+<ul><li>The interval assumes requests are independent and representative of the traffic you care about.</li><li>Repeated turns of one conversation, duplicate prompts, selective capture loss and systematic judge error all break that assumption.</li><li>The sensitivity range is missing-data uncertainty and is separate from the sampling interval.</li><li>The window and sample size should be fixed before the run; looking early and stopping on a good number invalidates the interval.</li></ul>
+
+<footer>Generated 2026-12-29 18:52:27Z by shadowlane · schema <code>shadowlane.report/v1</code> · this file is content-free; a private drill-down needs <code>--embed-payloads</code></footer>
+</main>
+</body>
+</html>

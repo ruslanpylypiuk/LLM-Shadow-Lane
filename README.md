@@ -46,7 +46,7 @@ Swapping a model, a quantization or a system prompt is cheap to do and hard to j
 ✅ **Honest about what it does not know -** A confidence interval on the regression rate, a noise floor from an A/A run, a funnel of what was never captured, and a verdict that can be `inconclusive` with the number of samples still needed.</br>
 ✅ **Bounded -** Every run has a finite member count, deadline and spend limit. Spend is reserved before each call, and a call is never sent twice.</br>
 
-**Status: v0.1 preview.** The pipeline works end to end on fixture servers, on a laptop and on kind. It has not been run against a real model yet, and the latency target has been measured on one machine only. The [roadmap](#roadmap) says what is built and what is not.
+**Status: v0.1 preview.** The pipeline works end to end on fixture servers, on a laptop and on kind, and it has run once against real models on CPU, with a small judge and 100 generated requests. It has seen no production traffic, and the latency target has been measured on one machine only. The [roadmap](#roadmap) says what is built and what is not.
 
 &nbsp;
 
@@ -66,6 +66,27 @@ Swapping a model, a quantization or a system prompt is cheap to do and hard to j
 | Replay with a spend limit below its worst case | Calls sent | **0**, the plan is rejected first |
 
 ![The report for the demo run](docs/img/report.png)
+
+**Real models on CPU** ([log](docs/results/cpu/demo-cpu.txt), [report](docs/results/cpu/report.json), [A/A report](docs/results/cpu/aa-report.json), [calibration](docs/results/cpu/calibration.json)). `make demo-cpu` puts Qwen2.5-1.5B-Instruct at Q8_0 behind the proxy as the stable model, shadows it with the same model at Q4_K_M (41% smaller on disk), and has Phi-4-mini judge, all three on llama.cpp. An A/A run asks the stable model every request a second time. The 100 requests are [generated](tools/gen_cpu_requests.py) to be hard for a small model: two-step arithmetic, extraction into a strict schema, a choice between four tools, labels with traps, rewriting under a word limit. One run, on 29 December 2026, on 4 vCPUs:
+
+| Of 95 compared pairs | Q8_0 against itself (A/A) | Q4_K_M against Q8_0 |
+|---|---:|---:|
+| Second answer worse | 7 of 60 evaluated, **11.7%** (95% CI 5.8% to 22.2%) | 13 of 58 evaluated, **22.4%** (95% CI 13.6% to 34.7%) |
+| Second answer better | 8 | 6 |
+| Ties | 45 | 39 |
+| Unresolved: the judge chose differently when the answers swapped places | 35 | 36, and 1 invalid reply |
+| Worse against better, exact binomial test | p = 1.00 | p = 0.17 |
+| Broken contracts (JSON Schema, tool names and arguments) | 0 | 0 |
+
+What this run says, and what it does not:
+
+- **It cannot tell the two quantizations apart.** Q4_K_M was judged worse 13 times and better 6 times, which a coin does one time in six. The stable model against itself, with ordinary sampling, was already judged worse 11.7% of the time. That is the noise floor, and it is why an A/A run exists.
+- **The judge is the weak part, and the report says so.** Phi-4-mini agreed with 23 of the 30 draft-labelled pairs and 118 of the 120 seeded ones. On real pairs it reversed its choice in 71 of 129 comparisons when the two answers swapped places. Those pairs are counted as unresolved, not guessed, so coverage is 61% and the sensitivity range for the Q4_K_M rate runs from 13.7% to 52.6%.
+- **The advisory verdict was `fail`, and that verdict is too blunt here.** It compares the regression rate with a fixed 5% limit, and the stable model would fail that limit against itself. The verdict does not subtract the noise floor. A warning for exactly this case was added after the run. Whether the verdict itself should be measured against the floor is an open design question.
+- **Some individual finds are real.** For "4 December 2027 at 4:15 pm" the Q4_K_M model wrote the date `4152-12-20` and the time `41:15`, which pass the request's own pattern check. It answered one ticket request in prose where Q8_0 called the tool, and booked 30 minutes for "a quarter of an hour". The Q8_0 model has failures of its own, and both models get most of the arithmetic wrong.
+- **The latency figures in this report mean nothing.** Three model servers shared four vCPUs with unrelated work, and the whole run took 3 hours 48 minutes.
+
+A stronger judge and several hundred requests would be needed before this comparison supports a decision. The point of the run is that the pipeline shows that by itself.
 
 **Fault injection on kind** ([log](docs/results/chaos-kind.txt)). 60 seconds of load through two proxy replicas. The candidate was stopped at 10 s and PostgreSQL at 25 s.
 
@@ -96,6 +117,8 @@ What the tests and the demo found on the way:
 - **A race in Go's `httputil.ReverseProxy` cuts streamed responses.** When the upstream answers before the proxy has finished reading the request body, the server closes that body, the transport's next read fails, and the connection is torn down mid-stream. With a stock `ReverseProxy`, between 3 and 17 of 600 streamed requests failed per run under the race detector. The proxy wraps every forwarded body so a read after the end returns `EOF`, and [`internal/proxy/stress_test.go`](internal/proxy/stress_test.go) keeps it fixed.
 - **Two open runs deadlocked the capture path.** One `UPDATE` admitted a capture to every matching run, locking run rows in scan order, which differs between concurrent transactions. The local demo, which opens an A/A run next to the candidate run, lost a third of its captures. The capture function now locks runs one at a time in ID order, and `TestTwoOpenRunsUnderConcurrentCaptureAndWork` covers it.
 - **The worker read a run's cached spec without its lock**, and several workers could exceed a run's concurrency limit on its first members. Both were found by the race detector in the end-to-end test.
+- **A small judge does not stop at the closing brace.** Phi-4-mini followed its JSON verdict with a stray `}` or a sentence, and the strict parser rightly called every such reply invalid. A run can now ask the judge server for structured output (`spec.judge.structuredOutput`), which constrains the reply to the verdict schema.
+- **A verdict can fail a candidate for the pipeline's own noise.** Found by the real-model run, as described above.
 
 &nbsp;
 
@@ -134,6 +157,7 @@ Needs Go 1.27, Docker and `make`. No GPU, no API key, no model download.
 ```bash
 make demo-local     # local processes, PostgreSQL in Docker, about a minute
 make demo           # the same scenario on a dedicated kind cluster, with the Helm chart
+make demo-cpu       # real models on llama.cpp: 5.5 GB of weights, and hours on a small machine
 make chaos          # after `make demo`: stop the candidate, then PostgreSQL, under load
 make demo-down      # removes only the demo cluster
 ```
@@ -229,11 +253,12 @@ The report shows what it does not know. It has a capture funnel by request size 
 - [x] **Sanitization.** Allow-list rebuild, pattern masking, credential drop
 - [x] **Store and queue.** PostgreSQL only: leases with fencing tokens, budget reservations, at-most-once dispatch. Integration tests against PostgreSQL 17
 - [x] **Shadow runs, replay plans, A/A noise floor.** End-to-end test in one process, and the two demos
-- [x] **Scoring.** Deterministic contract checks and a pairwise judge in both orders. Exercised only with a scripted judge
+- [x] **Scoring.** Deterministic contract checks and a pairwise judge in both orders, with optional structured output for the judge
 - [x] **Statistics and report.** `shadowlane.report/v1` JSON validated against its schema in tests, HTML, advisory verdict
 - [x] **Helm chart and kind demo.** NetworkPolicies, fault-injection script. The NetworkPolicy block was observed in the demo
 - [ ] **Golden set review.** The calibration set has 30 hand-written pairs with draft labels that no person has reviewed, and 120 generated pairs. Reports flag this
-- [ ] **A real model on either side.** `make demo-cpu`, two quantizations of a small model on llama.cpp, is not built
+- [x] **Real models.** `make demo-cpu`: two quantizations of Qwen2.5-1.5B and a Phi-4-mini judge on llama.cpp, with pinned weights and a calibration step. One run, and its result is that the judge is too weak to separate them
+- [ ] **A real comparison that supports a decision.** A stronger judge, several hundred requests, and a verdict that is read against the noise floor
 - [x] **Latency on one machine.** Capture adds under 1 ms to p95 time to first token in 9 of 10 repetitions, with everything on one 4-vCPU VM
 - [ ] **Latency across hosts.** The same benchmark with the client, the proxy and the model server on separate machines
 - [ ] **Hands-on comparison** with LiteLLM Lens and EvalShift. So far both were only read about
@@ -263,7 +288,7 @@ Shadow Lane does not serve candidate answers, shift traffic or promote anything.
 | [Decisions](docs/decisions.md) | How two independent plans were merged, and which side each choice came from |
 | [Source plans](docs/plans) | The two plans as they were written |
 | [Report schema](schemas/report.v1.schema.json) | `shadowlane.report/v1`, the contract a release gate reads, with a [valid example](schemas/examples/report.valid.json) |
-| [Results](docs/results) | The demo log, the fault-injection log, the three benchmark runs, and the reports the demo produced |
+| [Results](docs/results) | The demo log, the fault-injection log, the three benchmark runs, the reports the demo produced, and the [real-model run](docs/results/cpu) |
 | [Run specs](examples/runs) | A shadow run, an A/A run and a replay |
 | [Chart values](charts/shadowlane/values.yaml) | Every Helm value, and [the demo's](charts/shadowlane/values-demo.yaml) |
 | [Golden set](internal/eval/golden/v1/README.md) | The labelled pairs the judge is calibrated on, and their review state |

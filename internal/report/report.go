@@ -731,6 +731,13 @@ func Compute(in Input) (*Report, error) {
 	}
 
 	if p := s.AdvisoryPolicy; p != nil {
+		// The verdict compares the rate with a fixed limit. When sampling
+		// and judge noise alone exceed that limit, a fail says nothing
+		// about the candidate.
+		if nf := ev.NoiseFloor; nf != nil && nf.Rate.Rate != nil && *nf.Rate.Rate >= p.MaxRegressionRate {
+			warn("The noise floor (%.1f%%) is at or above the %.1f%% regression limit: the stable model would not clear this limit against itself. Read the regression rate against the floor.",
+				*nf.Rate.Rate*100, p.MaxRegressionRate*100)
+		}
 		r.Advisory = advise(*p, r)
 	}
 	r.Cases = cases(in.Members)
