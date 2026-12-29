@@ -1,0 +1,102 @@
+Image: "shadowlane:demo" with ID "sha256:6e6a4672dfe256ad1af21f638d753f965c35509a6590808245622f81643dfb66" not yet present on node "shadowlane-demo-control-plane", loading...
+postgres:17-alpine will be pulled by the node
+Release "shadowlane" does not exist. Installing it now.
+NAME: shadowlane
+LAST DEPLOYED: Tue Dec 29 02:54:16 2026
+NAMESPACE: shadowlane
+STATUS: deployed
+REVISION: 1
+TEST SUITE: None
+job.batch/shadowlane-migrate-1 condition met
+
+== network guard
+200 ok
+worker -> tripwire: blocked by NetworkPolicy
+
+== judge calibration (scripted judge: plumbing only)
+calibrating judge scripted-judge at judge: 150 pairs, 300 calls
+  human   labels draft-labels     agreement 0/30 (95% CI 0%–11%) · swap disagreements 0 · abstained 30 · invalid 0 · unavailable 0 · chose first n/a
+  seeded  labels by-construction  agreement 120/120 (95% CI 97%–100%) · swap disagreements 0 · abstained 0 · invalid 0 · unavailable 0 · chose first 50%
+
+== open an A/A run and the candidate run, then send 200 requests through the proxy
+run demo-aa is open: admitting exact captures of stable fixture-stable until 2026-12-29T03:55:19Z or 1000 members
+run demo-shadow is open: admitting exact captures of stable fixture-stable until 2026-12-29T03:55:21Z or 1000 members
+sent 200 · identical to the stable answer 200 (100 streamed) · altered 0 · client errors 0
+run demo-aa closed: no new members; admitted members keep draining
+run demo-shadow closed: no new members; admitted members keep draining
+RUN      MODE    STATUS  MEMBERS  PENDING  SPENT  RESERVED  BUDGET  DEADLINE
+demo-aa  shadow  sealed  180      0        0      0         0       2026-12-29T03:55:19Z
+RUN          MODE    STATUS  MEMBERS  PENDING  SPENT  RESERVED  BUDGET  DEADLINE
+demo-shadow  shadow  sealed  180      0        8770   366       500000  2026-12-29T03:55:21Z
+
+== report: faulty candidate, shadow mode
+run          demo-shadow (shadow, complete, fixture traffic)
+compared     stable fixture-stable  vs  candidate fixture-candidate-faulty (fixture)
+regressions  7 / 179 evaluated = 3.9% (95% CI 1.9% to 7.9%)
+coverage     99.4% of 180 selected · sensitivity range 3.9% to 4.4%
+outcomes     0 improvements · 172 ties · 0 unresolved · 1 candidate failures · 0 not run · 0 pending
+               candidate_failure/http_status            1
+why          incorrect 4 · tool_arguments 2 · format 1
+direction    7 worse vs 0 better, p = 0.016 (exact two-sided binomial, ties dropped)
+judge        4 pairs · order agreement 100.0% · swap disagreements 0 · first-position rate 50.0%
+noise floor  0.0% (0 / 180) from A/A run demo-aa
+ttft         p50 30 -> 39 ms · p95 63 -> 45 ms (delta -18 ms, CI -22 to +5) · 60 pairs
+total        p50 37 -> 42 ms · p95 101 -> 76 ms (delta -25 ms, CI -39 to -12) · 179 pairs
+cost         candidate is 47.9% cheaper on 99 priced pairs (prices demo-2026-12, declared)
+spend        candidate $0.0081 · judge $0.0007 · unknown $0.0004 · budget $0.5000
+funnel       200 incoming · 200 sampled · 200 handed off · 200 stored · 180 admitted (all traffic in the window)
+advisory     INCONCLUSIVE: regression rate upper bound 7.9% is above the 5.0% limit
+             about 1334 more evaluated pairs needed if the observed rate holds
+warning      Fixture traffic and scripted models: this report proves the pipeline works and says nothing about any real model.
+warning      366 micro-USD of reservations could not be reconciled (ambiguous or unreported usage) and are counted at their ceiling.
+warning      The "human" golden set has draft labels that no human has reviewed yet; its agreement figure is provisional.
+command terminated with exit code 2
+advisory exit code: 2 (0 pass, 1 fail, 2 inconclusive)
+
+== tool-call tripwire
+tripwire hits: 0 (a candidate proposed a destructive call against it)
+
+== replay the same traces against the fixed candidate
+eligible traces   200
+selected          200 (180 primary, 20 diagnostic, 0 duplicate inputs)
+expected calls    600 (stable calls: 0)
+worst-case spend  654718 micro-USD of 2000000 allowed
+sample size       657 evaluated pairs for ±1.7 points at an expected 5.0% rate
+plan              sha256:2aac77755976d72c2da8777a71e0659b44b86cf05437888a887570718d05a631
+replay demo-replay started with 200 members (plan sha256:2aac77755976d72c2da8777a71e0659b44b86cf05437888a887570718d05a631)
+RUN          MODE    STATUS  MEMBERS  PENDING  SPENT  RESERVED  BUDGET   DEADLINE
+demo-replay  replay  sealed  200      0        8964   0         2000000  2026-12-29T03:56:06Z
+run          demo-replay (replay, complete, fixture traffic)
+compared     stable fixture-stable  vs  candidate fixture-candidate-fixed (fixture)
+regressions  0 / 180 evaluated = 0.0% (95% CI 0.0% to 2.1%)
+coverage     100.0% of 180 selected · sensitivity range 0.0% to 0.0%
+outcomes     0 improvements · 180 ties · 0 unresolved · 0 candidate failures · 0 not run · 0 pending
+diagnostic   20 masked requests, outside the headline: 0 regressions · 0 improvements · 20 ties
+noise floor  0.0% (0 / 180) from A/A run demo-aa
+ttft         p50 30 -> 22 ms · p95 63 -> 28 ms (delta -35 ms, CI -42 to -15) · 60 pairs
+total        p50 37 -> 23 ms · p95 97 -> 44 ms (delta -53 ms, CI -65 to -40) · 180 pairs
+cost         candidate is 47.9% cheaper on 100 priced pairs (prices demo-2026-12, declared)
+spend        candidate $0.0090 · judge $0.0000 · unknown $0.0000 · budget $2.0000
+funnel       200 incoming · 200 sampled · 200 handed off · 200 stored · 180 admitted (all traffic in the window)
+advisory     PASS: regression rate upper bound 2.1% is within the 5.0% limit and every other limit holds
+warning      Fixture traffic and scripted models: this report proves the pipeline works and says nothing about any real model.
+stable calls made by replay: 0
+
+== budget: the same replay with a spend limit that cannot cover its worst case
+shadowlane replay: plan rejected, nothing was sent: worst-case spend exceeds spec.limits.maxSpendMicroUSD: worst case 654718, limit 10
+eligible traces   200
+selected          200 (180 primary, 20 diagnostic, 0 duplicate inputs)
+expected calls    600 (stable calls: 0)
+worst-case spend  654718 micro-USD of 10 allowed
+sample size       657 evaluated pairs for ±1.7 points at an expected 5.0% rate
+command terminated with exit code 1
+
+== artifacts
+SHA256SUMS
+local
+manifest.json
+replay-report.html
+replay-report.json
+report-private.html
+report.html
+report.json

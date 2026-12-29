@@ -1,0 +1,19 @@
+load for 60s; candidate stops at 10 s, PostgreSQL at 25 s
+deployment.apps/shadowlane-fixture-candidate scaled
+deployment.apps/shadowlane-postgres scaled
+sent 6188 · identical to the stable answer 6188 (3094 streamed) · altered 0 · client errors 0
+
+capture counters across both proxies:
+  admitted             180
+  circuit_open         3803
+  handed_off           6047
+  incoming             6388
+  sampled              6388
+  slot_unavailable     341
+  store_error          42
+  stored               2202
+  transformed          219
+deployment.apps/shadowlane-fixture-candidate scaled
+deployment.apps/shadowlane-postgres scaled
+
+the demo database was disposable (emptyDir): its traces are gone. Run `make demo` again for a fresh one.

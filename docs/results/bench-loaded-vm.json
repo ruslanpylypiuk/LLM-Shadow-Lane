@@ -1,0 +1,397 @@
+{
+  "arch": "amd64",
+  "calls": 2000,
+  "conditions": [
+    {
+      "name": "direct",
+      "what": "client to upstream, no proxy",
+      "reps": [
+        {
+          "p50Ms": 21.769222,
+          "p95Ms": 32.338243,
+          "p99Ms": 68.56879,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 21.204743,
+          "p95Ms": 23.820496,
+          "p99Ms": 31.90441,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 21.543602,
+          "p95Ms": 33.043664,
+          "p99Ms": 69.046153,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 22.441934,
+          "p95Ms": 45.200178,
+          "p99Ms": 74.202959,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 21.943654,
+          "p95Ms": 36.816098,
+          "p99Ms": 52.093981,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        }
+      ],
+      "p50Ms": 21.769222,
+      "p95Ms": 33.043664,
+      "p99Ms": 68.56879,
+      "addedP95Ms": [
+        0,
+        0,
+        0
+      ],
+      "errors": 0,
+      "altered": 0
+    },
+    {
+      "name": "capture_off",
+      "what": "through the proxy, capture disabled",
+      "reps": [
+        {
+          "p50Ms": 22.103369,
+          "p95Ms": 34.757126,
+          "p99Ms": 55.958007,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 21.294725,
+          "p95Ms": 23.855181,
+          "p99Ms": 27.368619,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 22.334756,
+          "p95Ms": 39.784025,
+          "p99Ms": 76.233308,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 25.730962,
+          "p95Ms": 98.809869,
+          "p99Ms": 142.211093,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 23.077013,
+          "p95Ms": 56.394092,
+          "p99Ms": 133.544491,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        }
+      ],
+      "p50Ms": 22.334756,
+      "p95Ms": 39.784025,
+      "p99Ms": 76.233308,
+      "addedP95Ms": [
+        6.740361,
+        0.034685000000003186,
+        53.609691000000005
+      ],
+      "errors": 0,
+      "altered": 0,
+      "capture": {
+        "circuit_open": 0,
+        "handed_off": 0,
+        "incoming": 10000,
+        "sampled": 0,
+        "slot_unavailable": 0,
+        "store_error": 0,
+        "stored": 0
+      }
+    },
+    {
+      "name": "capture_on",
+      "what": "capture at 100%, traces written to PostgreSQL",
+      "reps": [
+        {
+          "p50Ms": 23.924986,
+          "p95Ms": 42.943833,
+          "p99Ms": 64.403041,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 21.738641,
+          "p95Ms": 37.680998,
+          "p99Ms": 65.431851,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 26.017721,
+          "p95Ms": 58.227891,
+          "p99Ms": 83.911343,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 129.59034,
+          "p95Ms": 1055.523122,
+          "p99Ms": 1493.438175,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 33.302008,
+          "p95Ms": 96.850249,
+          "p99Ms": 139.974701,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        }
+      ],
+      "p50Ms": 26.017721,
+      "p95Ms": 58.227891,
+      "p99Ms": 83.911343,
+      "addedP95Ms": [
+        25.184227,
+        10.60559,
+        1010.322944
+      ],
+      "errors": 0,
+      "altered": 0,
+      "capture": {
+        "circuit_open": 0,
+        "handed_off": 9007,
+        "incoming": 10000,
+        "sampled": 10000,
+        "slot_unavailable": 993,
+        "store_error": 0,
+        "stored": 9007
+      }
+    },
+    {
+      "name": "store_hung",
+      "what": "capture at 100%, every store write hangs until its timeout",
+      "reps": [
+        {
+          "p50Ms": 22.862346,
+          "p95Ms": 35.603699,
+          "p99Ms": 48.853567,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 22.728762,
+          "p95Ms": 37.705468,
+          "p99Ms": 54.19186,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 22.652799,
+          "p95Ms": 38.721246,
+          "p99Ms": 64.340239,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 21.997358,
+          "p95Ms": 30.857967,
+          "p99Ms": 41.855075,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 23.075929,
+          "p95Ms": 42.083141,
+          "p99Ms": 59.183646,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        }
+      ],
+      "p50Ms": 22.728762,
+      "p95Ms": 37.705468,
+      "p99Ms": 54.19186,
+      "addedP95Ms": [
+        5.267043000000001,
+        -14.342211000000002,
+        13.884972000000005
+      ],
+      "errors": 0,
+      "altered": 0,
+      "capture": {
+        "circuit_open": 5858,
+        "handed_off": 5884,
+        "incoming": 10000,
+        "sampled": 10000,
+        "slot_unavailable": 4116,
+        "store_error": 26,
+        "stored": 0
+      }
+    },
+    {
+      "name": "store_down",
+      "what": "capture at 100%, every store write fails at once",
+      "reps": [
+        {
+          "p50Ms": 22.095124,
+          "p95Ms": 29.152235,
+          "p99Ms": 36.668769,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 21.911317,
+          "p95Ms": 29.288201,
+          "p99Ms": 38.052242,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 22.949219,
+          "p95Ms": 42.289892,
+          "p99Ms": 68.179586,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 25.691224,
+          "p95Ms": 99.455719,
+          "p99Ms": 180.469095,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 31.473791,
+          "p95Ms": 279.367367,
+          "p99Ms": 528.321671,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        }
+      ],
+      "p50Ms": 22.949219,
+      "p95Ms": 42.289892,
+      "p99Ms": 68.179586,
+      "addedP95Ms": [
+        9.246228000000002,
+        -3.1860079999999975,
+        242.551269
+      ],
+      "errors": 0,
+      "altered": 0,
+      "capture": {
+        "circuit_open": 9944,
+        "handed_off": 9969,
+        "incoming": 10000,
+        "sampled": 10000,
+        "slot_unavailable": 31,
+        "store_error": 25,
+        "stored": 0
+      }
+    },
+    {
+      "name": "slots_exhausted",
+      "what": "capture at 100% with one slot, so most requests find none free",
+      "reps": [
+        {
+          "p50Ms": 21.539533,
+          "p95Ms": 26.328051,
+          "p99Ms": 35.713036,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 21.366279,
+          "p95Ms": 25.144915,
+          "p99Ms": 32.006076,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 23.664463,
+          "p95Ms": 62.631053,
+          "p99Ms": 104.901176,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 23.315677,
+          "p95Ms": 69.814637,
+          "p99Ms": 107.534806,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        },
+        {
+          "p50Ms": 23.201363,
+          "p95Ms": 63.110751,
+          "p99Ms": 157.606784,
+          "calls": 2000,
+          "errors": 0,
+          "altered": 0
+        }
+      ],
+      "p50Ms": 23.201363,
+      "p95Ms": 62.631053,
+      "p99Ms": 104.901176,
+      "addedP95Ms": [
+        24.614459000000004,
+        -6.010192,
+        29.587389
+      ],
+      "errors": 0,
+      "altered": 0,
+      "capture": {
+        "circuit_open": 0,
+        "handed_off": 25,
+        "incoming": 10000,
+        "sampled": 10000,
+        "slot_unavailable": 9975,
+        "store_error": 25,
+        "stored": 0
+      }
+    }
+  ],
+  "cpus": 4,
+  "go": "go1.27.5",
+  "note": "single machine, loopback, client and servers share CPUs",
+  "os": "linux",
+  "ratePerSecond": 200,
+  "reps": 5,
+  "schema": "shadowlane.bench/v1",
+  "upstreamTokenIntervalMs": 2,
+  "upstreamTtftMs": 20,
+  "version": "dev"
+}

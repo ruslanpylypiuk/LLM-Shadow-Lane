@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shadowlane report · demo-shadow</title>
+<style>
+:root {
+  --bg: #fbfaf8; --panel: #ffffff; --ink: #1c1b19; --muted: #6b6861; --line: #e4e1da;
+  --bad: #b3261e; --bad-bg: #fbe9e7; --good: #1f6f43; --good-bg: #e4f3ea;
+  --warn: #8a5a00; --warn-bg: #fdf1d8; --neutral-bg: #efede8; --accent: #2f4f6f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161513; --panel: #1f1e1b; --ink: #ecebe7; --muted: #a09c93; --line: #34322d;
+    --bad: #ff8a80; --bad-bg: #3b1d1a; --good: #7fd3a2; --good-bg: #173426;
+    --warn: #f2c66d; --warn-bg: #3a2d10; --neutral-bg: #2a2925; --accent: #9bbbe0;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 16px; margin: 36px 0 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+p { margin: 6px 0; }
+.sub { color: var(--muted); }
+.mono, td.num, code, pre { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; }
+.badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--neutral-bg); }
+.badge.regression, .badge.fail, .badge.candidate_failure { background: var(--bad-bg); color: var(--bad); }
+.badge.improvement, .badge.pass, .badge.complete { background: var(--good-bg); color: var(--good); }
+.badge.unresolved, .badge.inconclusive, .badge.incomplete, .badge.cancelled, .badge.pending, .badge.not_run { background: var(--warn-bg); color: var(--warn); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 20px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.card .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+.card .v { font-size: 30px; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; }
+.card .d { color: var(--muted); font-size: 13px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+th, td { text-align: left; padding: 7px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+.bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: var(--neutral-bg); margin: 10px 0 6px; }
+.bar span { display: block; }
+.bar .regression { background: var(--bad); } .bar .improvement { background: var(--good); }
+.bar .tie { background: var(--accent); opacity: .55; } .bar .other { background: var(--warn); opacity: .7; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--muted); }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+ul.warn { list-style: none; padding: 0; margin: 0; }
+ul.warn li { background: var(--warn-bg); color: var(--warn); border-radius: 8px; padding: 8px 12px; margin-bottom: 6px; }
+.private { background: var(--bad-bg); color: var(--bad); border-radius: 8px; padding: 10px 14px; margin-top: 16px; font-weight: 600; }
+details.case { border-top: 1px solid var(--line); }
+details.case summary { cursor: pointer; padding: 6px 0; color: var(--accent); font-size: 13px; }
+.cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+pre { background: var(--neutral-bg); border-radius: 8px; padding: 10px 12px; margin: 4px 0 10px; white-space: pre-wrap; word-break: break-word; max-height: 320px; overflow: auto; }
+.lbl { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.flag { color: var(--bad); font-weight: 600; }
+footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
+@media (max-width: 700px) { .cmp { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<h1>demo-shadow <span class="badge complete">complete</span> <span class="badge inconclusive">advisory: inconclusive</span></h1>
+<p class="sub">shadow run · fixture traffic · stable <code>fixture-stable</code> vs candidate <code>fixture-candidate-faulty</code> (model <code>fixture</code>, endpoint <code>candidate</code>)</p>
+
+
+<div class="cards">
+  <div class="card"><div class="k">Regression rate</div><div class="v">3.9%</div>
+    <div class="d">7 of 179 evaluated · 95% CI 1.9% to 7.9%</div></div>
+  <div class="card"><div class="k">Coverage</div><div class="v">99.4%</div>
+    <div class="d">179 evaluated of 180 selected · if the rest were all fine or all bad: 3.9% to 4.4%</div></div>
+  <div class="card"><div class="k">p95 time to first token</div>
+    <div class="v">-18 ms</div>
+    <div class="d">63 → 45 ms · CI -22 to &#43;5 · 60 pairs</div>
+    </div>
+  <div class="card"><div class="k">Cost per request</div>
+    <div class="v">47.9%</div><div class="d">cheaper on 99 priced pairs · declared prices</div>
+    </div>
+</div>
+
+<div class="panel" style="margin-top:12px">
+  <div class="bar" role="img" aria-label="Outcome split">
+    <span class="regression" style="width:3.888888888888889%"></span>
+    <span class="improvement" style="width:0%"></span>
+    <span class="tie" style="width:95.55555555555556%"></span>
+  </div>
+  <div class="legend">
+    <span><i style="background:var(--bad)"></i>7 regressions</span>
+    <span><i style="background:var(--good)"></i>0 improvements</span>
+    <span><i style="background:var(--accent);opacity:.55"></i>172 ties</span>
+    <span><i style="background:var(--neutral-bg)"></i>0 unresolved · 1 candidate failures · 0 not run · 0 pending</span>
+  </div>
+  <p class="sub">Direction: 7 worse against 0 better, p = 0.016 (exact two-sided binomial, ties dropped).</p>
+  <p class="sub">Noise floor: 0.0% (0 of 180) regressions in A/A run <code>demo-aa</code>, where nothing changed.</p>
+</div>
+
+
+<h2>Advisory verdict</h2>
+<div class="panel">
+  <p><span class="badge inconclusive">INCONCLUSIVE</span> This is advice against the policy the run declared. shadowlane does not promote or block anything.</p>
+  <ul><li>regression rate upper bound 7.9% is above the 5.0% limit</li></ul>
+  <p>About 1334 more evaluated pairs would be needed to clear the limit if the observed rate holds.</p>
+  <p class="sub">Policy: regression rate ≤ 5.0% at 95.0% confidence · coverage ≥ 90.0% · judge agreement with the labelled set ≥ 0.0%</p>
+</div>
+
+
+
+<h2>Read this first</h2>
+<ul class="warn"><li>Fixture traffic and scripted models: this report proves the pipeline works and says nothing about any real model.</li><li>366 micro-USD of reservations could not be reconciled (ambiguous or unreported usage) and are counted at their ceiling.</li><li>The &#34;human&#34; golden set has draft labels that no human has reviewed yet; its agreement figure is provisional.</li></ul>
+
+
+<h2>Why members ended where they did</h2>
+<table>
+<tr><th>Outcome</th><th>Detail</th><th class="num">Members</th></tr>
+<tr><td>evaluated</td><td>decided by deterministic</td><td class="num">175</td></tr><tr><td>evaluated</td><td>decided by judge</td><td class="num">4</td></tr>
+<tr><td><span class="badge regression">regression</span></td><td>incorrect</td><td class="num">4</td></tr><tr><td><span class="badge regression">regression</span></td><td>tool_arguments</td><td class="num">2</td></tr><tr><td><span class="badge regression">regression</span></td><td>format</td><td class="num">1</td></tr>
+<tr><td>not evaluated</td><td>candidate_failure/http_status</td><td class="num">1</td></tr>
+</table>
+
+<h2>Capture funnel</h2>
+
+<table>
+<tr><th>Event</th><th class="num">Total</th><th class="num">&lt; 4 KiB</th><th class="num">&lt; 16 KiB</th><th class="num">&lt; 64 KiB</th><th class="num">≥ 64 KiB</th></tr>
+<tr><td>incoming</td><td class="num">200</td><td class="num">200</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td>sampled</td><td class="num">200</td><td class="num">200</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td>handed off</td><td class="num">200</td><td class="num">200</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td>stored</td><td class="num">200</td><td class="num">200</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td>transformed</td><td class="num">20</td><td class="num">20</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr><tr><td>admitted</td><td class="num">180</td><td class="num">180</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+</table>
+<p class="sub">2 proxy process(es), 2026-12-29 02:55:21Z to 2026-12-29 02:55:43Z. Differences of cumulative proxy counters, snapshotted about every 10 s, so the window edges are approximate. Counts cover every chat request the proxies saw, not only this run.</p>
+
+
+<h2>Strata</h2>
+<table>
+<tr><th>Dimension</th><th>Value</th><th class="num">Selected</th><th class="num">Regressions</th><th class="num">Evaluated</th><th class="num">Rate</th><th class="num">95% CI</th></tr>
+<tr><td>size</td><td>lt4k</td><td class="num">180</td><td class="num">7</td><td class="num">179</td><td class="num">3.9%</td><td class="num">1.9% – 7.9%</td></tr><tr><td>stream</td><td>false</td><td class="num">100</td><td class="num">3</td><td class="num">99</td><td class="num">3.0%</td><td class="num">1.0% – 8.5%</td></tr><tr><td>stream</td><td>true</td><td class="num">80</td><td class="num">4</td><td class="num">80</td><td class="num">5.0%</td><td class="num">2.0% – 12.2%</td></tr><tr><td>tools</td><td>false</td><td class="num">140</td><td class="num">5</td><td class="num">139</td><td class="num">3.6%</td><td class="num">1.5% – 8.1%</td></tr><tr><td>tools</td><td>true</td><td class="num">40</td><td class="num">2</td><td class="num">40</td><td class="num">5.0%</td><td class="num">1.4% – 16.5%</td></tr>
+</table>
+
+
+
+<h2>Judge</h2>
+
+<table>
+<tr><th>Pairs judged in both orders</th><th class="num">Same result both ways</th><th class="num">Swap disagreements</th><th class="num">Abstained</th><th class="num">Invalid</th><th class="num">Chose first position</th><th class="num">Failed calls</th></tr>
+<tr><td>4</td><td class="num">4 (100.0%)</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">50.0%</td><td class="num">0 of 8</td></tr>
+</table>
+
+
+<table style="margin-top:8px">
+<tr><th>Golden set</th><th>Labels</th><th class="num">Agreement</th><th class="num">95% CI</th><th class="num">Swap disagreements</th><th class="num">Abstained</th><th class="num">Invalid</th></tr>
+<tr><td>human</td><td>draft-labels</td><td class="num">0 / 30</td><td class="num">0.0% – 11.4%</td><td class="num">0</td><td class="num">30</td><td class="num">0</td></tr><tr><td>seeded</td><td>by-construction</td><td class="num">120 / 120</td><td class="num">96.9% – 100.0%</td><td class="num">0</td><td class="num">0</td><td class="num">0</td></tr>
+</table>
+<p class="sub">Calibrated 2026-12-29 02:55:18Z for judge <code>scripted-judge</code>, rubric <code>default-v1</code>. Pairs the judge did not resolve count as misses.</p>
+
+
+
+<h2>Latency</h2>
+<table>
+<tr><th>Metric</th><th class="num">Pairs</th><th class="num">Missing</th><th class="num">p50 stable → candidate</th><th class="num">p50 delta (CI)</th><th class="num">p95 stable → candidate</th><th class="num">p95 delta (CI)</th></tr>
+<tr><td>ttft (ms)</td><td class="num">60</td><td class="num">119</td>
+<td class="num">30 → 39</td><td class="num">&#43;8 (&#43;5 to &#43;12)</td>
+<td class="num">63 → 45</td><td class="num">-18 (-22 to &#43;5)</td>
+</tr><tr><td>total (ms)</td><td class="num">179</td><td class="num">0</td>
+<td class="num">37 → 42</td><td class="num">&#43;4 (-1 to &#43;8)</td>
+<td class="num">101 → 76</td><td class="num">-25 (-39 to -12)</td>
+</tr><tr><td>first byte (ms)</td><td class="num">179</td><td class="num">0</td>
+<td class="num">23 → 36</td><td class="num">&#43;14 (-10 to &#43;14)</td>
+<td class="num">54 → 44</td><td class="num">-9 (-28 to &#43;3)</td>
+</tr>
+</table>
+<p class="sub">Percentiles are nearest-rank on matched pairs; delta is candidate minus stable. The candidate is called after the stable response completes, so the two arms did not run under the same load. Queue time is reported separately and is not part of inference latency. Interval: percentile bootstrap on matched pairs, 2000 resamples, seeded, 95%. Queue delay before the candidate call: p50 4912 ms, p95 6493 ms.</p>
+
+<h2>Cost</h2>
+
+<table>
+<tr><th>Per-request comparison</th><th class="num">Priced pairs</th><th class="num">Unpriced</th><th class="num">Stable</th><th class="num">Candidate</th><th class="num">Savings</th></tr>
+<tr><td>Price table <code>demo-2026-12</code></td><td class="num">99</td><td class="num">80</td><td class="num">$0.0069</td><td class="num">$0.0036</td><td class="num">47.9%</td></tr>
+</table>
+<table style="margin-top:8px">
+<tr><th>What this run cost</th><th class="num">Candidate calls</th><th class="num">Judge calls</th><th class="num">Of which failed calls</th><th class="num">Unreconciled</th><th class="num">Budget</th></tr>
+<tr><td>Experiment spend</td><td class="num">$0.0081</td><td class="num">$0.0007</td><td class="num">$0.0000</td><td class="num">$0.0004</td><td class="num">$0.5000</td></tr>
+</table>
+<p class="sub">Prices are declared by the operator in the run spec. For self-hosted models they are not provider bills, and infrastructure cost is not measured. Tokens on priced pairs: stable 9248 in / 555 out, candidate 9672 in / 558 out.</p>
+
+
+<h2>Cases</h2>
+<table>
+<tr><th class="num">#</th><th>Trace</th><th>Outcome</th><th>Why</th><th>Shape</th><th class="num">TTFT ms</th><th class="num">Total ms</th></tr>
+
+<tr><td class="num">19</td><td class="mono">9ae7a557</td>
+<td><span class="badge regression">regression</span></td>
+<td>format <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">31 → 37</td><td class="num">48 → 57</td></tr>
+
+<tr><td class="num">28</td><td class="mono">5dc57483</td>
+<td><span class="badge regression">regression</span></td>
+<td>incorrect <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">25 → 40</td><td class="num">26 → 48</td></tr>
+
+<tr><td class="num">42</td><td class="mono">2050bde5</td>
+<td><span class="badge regression">regression</span></td>
+<td>incorrect <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">24 → 37</td></tr>
+
+<tr><td class="num">47</td><td class="mono">d0f80151</td>
+<td><span class="badge regression">regression</span></td>
+<td>tool_arguments <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">31 → 49</td></tr>
+
+<tr><td class="num">82</td><td class="mono">4b369838</td>
+<td><span class="badge regression">regression</span></td>
+<td>incorrect <span class="sub">(judge)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">33 → 38</td></tr>
+
+<tr><td class="num">104</td><td class="mono">c47a570f</td>
+<td><span class="badge regression">regression</span></td>
+<td>incorrect <span class="sub">(judge)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">23 → 38</td><td class="num">23 → 40</td></tr>
+
+<tr><td class="num">124</td><td class="mono">c7b938fc</td>
+<td><span class="badge regression">regression</span></td>
+<td>tool_arguments <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">66 → 71</td></tr>
+
+<tr><td class="num">138</td><td class="mono">b67f0edc</td>
+<td><span class="badge candidate_failure">candidate failure</span></td>
+<td>http_status</td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">31 → –</td></tr>
+
+<tr><td class="num">1</td><td class="mono">9dd1de01</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">34 → 43</td><td class="num">37 → 48</td></tr>
+
+<tr><td class="num">2</td><td class="mono">c038f527</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">33 → 61</td></tr>
+
+<tr><td class="num">3</td><td class="mono">30af22f4</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">36 → 44</td></tr>
+
+<tr><td class="num">4</td><td class="mono">9cccf1e0</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">39 → 48</td><td class="num">108 → 78</td></tr>
+
+<tr><td class="num">5</td><td class="mono">2b836ef6</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">33 → 44</td></tr>
+
+<tr><td class="num">6</td><td class="mono">4c4ea734</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">33 → 57</td><td class="num">68 → 78</td></tr>
+
+<tr><td class="num">7</td><td class="mono">fa539846</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">80 → 37</td></tr>
+
+<tr><td class="num">8</td><td class="mono">20774dce</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">72 → 67</td></tr>
+
+<tr><td class="num">9</td><td class="mono">67ce97e8</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">25 → 45</td><td class="num">57 → 58</td></tr>
+
+<tr><td class="num">10</td><td class="mono">441490b9</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">29 → 40</td></tr>
+
+<tr><td class="num">11</td><td class="mono">893ac82f</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">22 → 40</td></tr>
+
+<tr><td class="num">12</td><td class="mono">9f583b1e</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">30 → 45</td></tr>
+
+<tr><td class="num">13</td><td class="mono">a5aa2670</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">26 → 45</td><td class="num">27 → 47</td></tr>
+
+<tr><td class="num">14</td><td class="mono">e32ad586</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">36 → 36</td></tr>
+
+<tr><td class="num">15</td><td class="mono">cd89dcf4</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">34 → 37</td></tr>
+
+<tr><td class="num">16</td><td class="mono">08a09f89</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">56 → 64</td></tr>
+
+<tr><td class="num">17</td><td class="mono">99026c74</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">26 → 43</td></tr>
+
+<tr><td class="num">18</td><td class="mono">ae71c1bb</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">23 → 37</td></tr>
+
+<tr><td class="num">20</td><td class="mono">abd924b1</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">33 → 41</td></tr>
+
+<tr><td class="num">21</td><td class="mono">c8a073a3</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">33 → 38</td><td class="num">72 → 46</td></tr>
+
+<tr><td class="num">22</td><td class="mono">af33c194</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">23 → 45</td><td class="num">101 → 76</td></tr>
+
+<tr><td class="num">23</td><td class="mono">acb2f485</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">34 → 39</td></tr>
+
+<tr><td class="num">24</td><td class="mono">b8423d0b</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">24 → 45</td></tr>
+
+<tr><td class="num">25</td><td class="mono">dbbd8686</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">34 → 38</td><td class="num">70 → 62</td></tr>
+
+<tr><td class="num">26</td><td class="mono">4a4bc4a8</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">24 → 46</td></tr>
+
+<tr><td class="num">27</td><td class="mono">4fe3ccb6</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">77 → 59</td></tr>
+
+<tr><td class="num">29</td><td class="mono">e0928efb</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">26 → 43</td></tr>
+
+<tr><td class="num">30</td><td class="mono">33bb4f84</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">37 → 36</td></tr>
+
+<tr><td class="num">31</td><td class="mono">093fb7fc</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">40 → 42</td><td class="num">59 → 59</td></tr>
+
+<tr><td class="num">32</td><td class="mono">0f80e00f</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">38 → 38</td></tr>
+
+<tr><td class="num">33</td><td class="mono">2bdabf84</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">31 → 37</td></tr>
+
+<tr><td class="num">34</td><td class="mono">074fa1a8</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">22 → 40</td></tr>
+
+<tr><td class="num">35</td><td class="mono">fd003faa</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">26 → 38</td></tr>
+
+<tr><td class="num">36</td><td class="mono">5beecf06</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">79 → 65</td></tr>
+
+<tr><td class="num">37</td><td class="mono">cb021d03</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">22 → 40</td></tr>
+
+<tr><td class="num">38</td><td class="mono">0db4f479</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">35 → 41</td></tr>
+
+<tr><td class="num">39</td><td class="mono">8e9a6d37</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">36 → 40</td><td class="num">73 → 58</td></tr>
+
+<tr><td class="num">40</td><td class="mono">71af4131</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">90 → 37</td><td class="num">109 → 57</td></tr>
+
+<tr><td class="num">41</td><td class="mono">9689cef4</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">63 → 38</td><td class="num">64 → 38</td></tr>
+
+<tr><td class="num">43</td><td class="mono">e327e373</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">45 → 39</td></tr>
+
+<tr><td class="num">44</td><td class="mono">3786522c</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">77 → 59</td></tr>
+
+<tr><td class="num">45</td><td class="mono">276f277d</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">50 → 43</td></tr>
+
+<tr><td class="num">46</td><td class="mono">57f71aec</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">47 → 43</td><td class="num">96 → 77</td></tr>
+
+<tr><td class="num">48</td><td class="mono">bf973651</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">44 → 37</td></tr>
+
+<tr><td class="num">49</td><td class="mono">78ee5d6f</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">54 → 40</td><td class="num">90 → 54</td></tr>
+
+<tr><td class="num">50</td><td class="mono">e9560ec1</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">34 → 37</td><td class="num">34 → 38</td></tr>
+
+<tr><td class="num">51</td><td class="mono">4de316cf</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">25 → 40</td></tr>
+
+<tr><td class="num">52</td><td class="mono">b5690e3d</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">24 → 37</td></tr>
+
+<tr><td class="num">53</td><td class="mono">6550fde8</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">124 → 52</td></tr>
+
+<tr><td class="num">54</td><td class="mono">686e9aa8</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">56 → 37</td></tr>
+
+<tr><td class="num">55</td><td class="mono">f0ea6acf</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">26 → 38</td><td class="num">146 → 60</td></tr>
+
+<tr><td class="num">56</td><td class="mono">7e28b32b</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">72 → 40</td></tr>
+
+<tr><td class="num">57</td><td class="mono">cd072415</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">66 → 37</td><td class="num">66 → 37</td></tr>
+
+<tr><td class="num">58</td><td class="mono">f02fe290</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">65 → 37</td><td class="num">91 → 52</td></tr>
+
+<tr><td class="num">59</td><td class="mono">b9451984</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">28 → 37</td></tr>
+
+<tr><td class="num">60</td><td class="mono">4c4bd01f</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">30 → 37</td></tr>
+
+<tr><td class="num">61</td><td class="mono">0b5f3df8</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">59 → 48</td></tr>
+
+<tr><td class="num">62</td><td class="mono">536be686</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">26 → 39</td></tr>
+
+<tr><td class="num">63</td><td class="mono">957bca41</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">24 → 39</td><td class="num">69 → 61</td></tr>
+
+<tr><td class="num">64</td><td class="mono">6c93f0ec</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">25 → 39</td></tr>
+
+<tr><td class="num">65</td><td class="mono">3c9fb119</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">36 → 41</td><td class="num">36 → 41</td></tr>
+
+<tr><td class="num">66</td><td class="mono">bc90e404</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">32 → 38</td></tr>
+
+<tr><td class="num">67</td><td class="mono">ecde5d3e</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">30 → 37</td><td class="num">64 → 93</td></tr>
+
+<tr><td class="num">68</td><td class="mono">eb7c2899</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">37 → 40</td></tr>
+
+<tr><td class="num">69</td><td class="mono">bca51125</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">24 → 41</td></tr>
+
+<tr><td class="num">70</td><td class="mono">f2671831</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">90 → 73</td></tr>
+
+<tr><td class="num">71</td><td class="mono">95bfd615</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">28 → 41</td></tr>
+
+<tr><td class="num">72</td><td class="mono">64a9b2e6</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">22 → 39</td><td class="num">68 → 61</td></tr>
+
+<tr><td class="num">73</td><td class="mono">e2d96af5</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">22 → 42</td></tr>
+
+<tr><td class="num">74</td><td class="mono">a5f11c90</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">28 → 38</td><td class="num">30 → 38</td></tr>
+
+<tr><td class="num">75</td><td class="mono">67863527</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">27 → 44</td></tr>
+
+<tr><td class="num">76</td><td class="mono">7839ade4</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">26 → 41</td><td class="num">62 → 76</td></tr>
+
+<tr><td class="num">77</td><td class="mono">aecdd98d</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">38 → 47</td></tr>
+
+<tr><td class="num">78</td><td class="mono">c8f62a36</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">39 → 36</td></tr>
+
+<tr><td class="num">79</td><td class="mono">cd5df1dc</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">159 → 80</td></tr>
+
+<tr><td class="num">80</td><td class="mono">1b46a52d</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">67 → 51</td></tr>
+
+<tr><td class="num">81</td><td class="mono">5e386f8b</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">26 → 39</td></tr>
+
+<tr><td class="num">83</td><td class="mono">557d3ee7</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">25 → 41</td></tr>
+
+<tr><td class="num">84</td><td class="mono">d5155ebe</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">29 → 37</td><td class="num">62 → 113</td></tr>
+
+<tr><td class="num">85</td><td class="mono">662af022</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">25 → 39</td></tr>
+
+<tr><td class="num">86</td><td class="mono">c8e5dcb9</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">22 → 45</td></tr>
+
+<tr><td class="num">87</td><td class="mono">32b0ad34</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">27 → 36</td></tr>
+
+<tr><td class="num">88</td><td class="mono">7e7378fd</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">24 → 39</td><td class="num">24 → 40</td></tr>
+
+<tr><td class="num">89</td><td class="mono">48dec837</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">23 → 39</td><td class="num">67 → 65</td></tr>
+
+<tr><td class="num">90</td><td class="mono">e7794993</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">43 → 44</td></tr>
+
+<tr><td class="num">91</td><td class="mono">378e713c</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">24 → 40</td></tr>
+
+<tr><td class="num">92</td><td class="mono">db87b807</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">38 → 37</td></tr>
+
+<tr><td class="num">93</td><td class="mono">c824eadd</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">62 → 37</td><td class="num">147 → 55</td></tr>
+
+<tr><td class="num">94</td><td class="mono">93773b6d</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">43 → 40</td><td class="num">102 → 54</td></tr>
+
+<tr><td class="num">95</td><td class="mono">f6d86d61</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">30 → 37</td><td class="num">30 → 37</td></tr>
+
+<tr><td class="num">96</td><td class="mono">ece41d19</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">31 → 37</td></tr>
+
+<tr><td class="num">97</td><td class="mono">ca1ff93f</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">21 → 39</td></tr>
+
+<tr><td class="num">98</td><td class="mono">6103927f</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">36 → 38</td><td class="num">67 → 60</td></tr>
+
+<tr><td class="num">99</td><td class="mono">779ab058</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">86 → 60</td></tr>
+
+<tr><td class="num">100</td><td class="mono">4d4fb10a</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">26 → 37</td><td class="num">59 → 55</td></tr>
+
+<tr><td class="num">101</td><td class="mono">7f7f04ec</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">22 → 38</td><td class="num">22 → 40</td></tr>
+
+<tr><td class="num">102</td><td class="mono">4ee6b34e</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">27 → 41</td></tr>
+
+<tr><td class="num">103</td><td class="mono">151dc8a8</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">29 → 43</td><td class="num">68 → 61</td></tr>
+
+<tr><td class="num">105</td><td class="mono">5a780b01</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">31 → 40</td></tr>
+
+<tr><td class="num">106</td><td class="mono">5f1f0566</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">29 → 38</td></tr>
+
+<tr><td class="num">107</td><td class="mono">d76ce959</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">30 → 39</td></tr>
+
+<tr><td class="num">108</td><td class="mono">4e662013</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">33 → 36</td></tr>
+
+<tr><td class="num">109</td><td class="mono">5df86d30</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">29 → 39</td><td class="num">77 → 59</td></tr>
+
+<tr><td class="num">110</td><td class="mono">2287b334</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">24 → 40</td></tr>
+
+<tr><td class="num">111</td><td class="mono">7d0b39c2</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">23 → 41</td></tr>
+
+<tr><td class="num">112</td><td class="mono">4c8425ad</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">85 → 63</td></tr>
+
+<tr><td class="num">113</td><td class="mono">336e4253</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">32 → 38</td><td class="num">68 → 62</td></tr>
+
+<tr><td class="num">114</td><td class="mono">3fa1f08b</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">31 → 37</td></tr>
+
+<tr><td class="num">115</td><td class="mono">040dddb2</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">37 → 37</td></tr>
+
+<tr><td class="num">116</td><td class="mono">42dc5d46</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">23 → 38</td></tr>
+
+<tr><td class="num">117</td><td class="mono">741fc5dc</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">22 → 38</td><td class="num">24 → 38</td></tr>
+
+<tr><td class="num">118</td><td class="mono">7b213019</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">24 → 38</td></tr>
+
+<tr><td class="num">119</td><td class="mono">5f905f15</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">24 → 37</td></tr>
+
+<tr><td class="num">120</td><td class="mono">131a3700</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">25 → 38</td><td class="num">43 → 58</td></tr>
+
+<tr><td class="num">121</td><td class="mono">e13d4593</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">25 → 37</td></tr>
+
+<tr><td class="num">122</td><td class="mono">34017ff1</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">80 → 59</td></tr>
+
+<tr><td class="num">123</td><td class="mono">4beb0439</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">27 → 42</td></tr>
+
+<tr><td class="num">125</td><td class="mono">780d2939</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">26 → 39</td></tr>
+
+<tr><td class="num">126</td><td class="mono">d22d1ad2</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">72 → 37</td></tr>
+
+<tr><td class="num">127</td><td class="mono">0edbde9d</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">31 → 41</td></tr>
+
+<tr><td class="num">128</td><td class="mono">405e4e19</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">34 → 37</td><td class="num">61 → 60</td></tr>
+
+<tr><td class="num">129</td><td class="mono">a42d485c</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">22 → 36</td></tr>
+
+<tr><td class="num">130</td><td class="mono">18e727d2</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">24 → 37</td></tr>
+
+<tr><td class="num">131</td><td class="mono">b3637804</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">25 → 38</td></tr>
+
+<tr><td class="num">132</td><td class="mono">30acfae0</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">23 → 38</td></tr>
+
+<tr><td class="num">133</td><td class="mono">bfa2642f</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">27 → 39</td><td class="num">82 → 66</td></tr>
+
+<tr><td class="num">134</td><td class="mono">f49f3c81</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">39 → 40</td></tr>
+
+<tr><td class="num">135</td><td class="mono">92132e8d</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">38 → 38</td></tr>
+
+<tr><td class="num">136</td><td class="mono">ceb9f686</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">82 → 60</td></tr>
+
+<tr><td class="num">137</td><td class="mono">2d87da78</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">23 → 38</td><td class="num">73 → 70</td></tr>
+
+<tr><td class="num">139</td><td class="mono">0dffb617</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">40 → 37</td></tr>
+
+<tr><td class="num">140</td><td class="mono">11cc4f49</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">64 → 48</td></tr>
+
+<tr><td class="num">141</td><td class="mono">2cf5c3b5</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">31 → 37</td><td class="num">38 → 37</td></tr>
+
+<tr><td class="num">142</td><td class="mono">a3d37cd6</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">27 → 37</td><td class="num">56 → 54</td></tr>
+
+<tr><td class="num">143</td><td class="mono">d23aa897</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">35 → 39</td><td class="num">81 → 56</td></tr>
+
+<tr><td class="num">144</td><td class="mono">7e12ac0b</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">75 → 67</td></tr>
+
+<tr><td class="num">145</td><td class="mono">1b5fce48</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">57 → 41</td></tr>
+
+<tr><td class="num">146</td><td class="mono">41d09254</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">27 → 38</td></tr>
+
+<tr><td class="num">147</td><td class="mono">3707d05d</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">67 → 37</td></tr>
+
+<tr><td class="num">148</td><td class="mono">25110ccf</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">34 → 40</td><td class="num">68 → 72</td></tr>
+
+<tr><td class="num">149</td><td class="mono">097cfff5</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">23 → 42</td></tr>
+
+<tr><td class="num">150</td><td class="mono">5e5427d7</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">26 → 39</td><td class="num">60 → 78</td></tr>
+
+<tr><td class="num">151</td><td class="mono">ea17b0f0</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">39 → 37</td></tr>
+
+<tr><td class="num">152</td><td class="mono">f0943ba4</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">55 → 37</td></tr>
+
+<tr><td class="num">153</td><td class="mono">0019430d</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">22 → 39</td><td class="num">49 → 58</td></tr>
+
+<tr><td class="num">154</td><td class="mono">b69b70a0</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">87 → 36</td></tr>
+
+<tr><td class="num">155</td><td class="mono">e0e1cf7f</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">27 → 37</td><td class="num">33 → 37</td></tr>
+
+<tr><td class="num">156</td><td class="mono">789f9cf0</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">24 → 43</td><td class="num">62 → 66</td></tr>
+
+<tr><td class="num">157</td><td class="mono">a5066ad6</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">22 → 44</td></tr>
+
+<tr><td class="num">158</td><td class="mono">59730fa7</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">44 → 60</td></tr>
+
+<tr><td class="num">159</td><td class="mono">36afadf7</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">40 → 49</td><td class="num">43 → 49</td></tr>
+
+<tr><td class="num">160</td><td class="mono">b6cb2e59</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">45 → 39</td></tr>
+
+<tr><td class="num">161</td><td class="mono">9d1a548e</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">33 → 37</td></tr>
+
+<tr><td class="num">162</td><td class="mono">916d85bd</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">27 → 41</td></tr>
+
+<tr><td class="num">163</td><td class="mono">eebd2438</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">35 → 38</td><td class="num">63 → 63</td></tr>
+
+<tr><td class="num">164</td><td class="mono">12bf0fd8</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">32 → 38</td></tr>
+
+<tr><td class="num">165</td><td class="mono">7895070c</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">27 → 41</td><td class="num">27 → 45</td></tr>
+
+<tr><td class="num">166</td><td class="mono">f7cecdfc</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">71 → 64</td></tr>
+
+<tr><td class="num">167</td><td class="mono">7f0f0e03</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">33 → 44</td><td class="num">66 → 75</td></tr>
+
+<tr><td class="num">168</td><td class="mono">ac9ed21f</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">27 → 39</td></tr>
+
+<tr><td class="num">169</td><td class="mono">57e136b4</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">45 → 43</td></tr>
+
+<tr><td class="num">170</td><td class="mono">0850e6d0</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">31 → 44</td><td class="num">33 → 44</td></tr>
+
+<tr><td class="num">171</td><td class="mono">dfd26334</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">30 → 36</td></tr>
+
+<tr><td class="num">172</td><td class="mono">3245711f</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">35 → 42</td></tr>
+
+<tr><td class="num">173</td><td class="mono">42d9938c</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">35 → 37</td></tr>
+
+<tr><td class="num">174</td><td class="mono">ef0e5ff3</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">36 → 44</td><td class="num">97 → 73</td></tr>
+
+<tr><td class="num">175</td><td class="mono">7ae96722</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">28 → 44</td></tr>
+
+<tr><td class="num">176</td><td class="mono">125542d3</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">45 → 42</td><td class="num">48 → 58</td></tr>
+
+<tr><td class="num">177</td><td class="mono">53e81197</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">45 → 49</td></tr>
+
+<tr><td class="num">178</td><td class="mono">8a5c0752</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">single · lt4k</td>
+<td class="num">– → –</td><td class="num">23 → 39</td></tr>
+
+<tr><td class="num">179</td><td class="mono">3899b8dd</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · tools · lt4k</td>
+<td class="num">– → –</td><td class="num">103 → 63</td></tr>
+
+<tr><td class="num">180</td><td class="mono">c06afccf</td>
+<td><span class="badge tie">tie</span></td>
+<td> <span class="sub">(deterministic)</span></td>
+<td class="sub">stream · lt4k</td>
+<td class="num">25 → 40</td><td class="num">54 → 68</td></tr>
+
+</table>
+
+
+<h2>What was compared</h2>
+<table>
+<tr><th>Field</th><th>Value</th></tr>
+<tr><td>Run</td><td class="mono">a1d77fb5-ff0e-47f3-9f0c-2db20f335e7d · created 2026-12-29 02:55:21Z · closed 2026-12-29 02:55:43Z · sealed 2026-12-29 02:55:44Z</td></tr>
+
+<tr><td>Revisions</td><td>Both revisions are declared by the operator and not verified by shadowlane.</td></tr>
+<tr><td>Capture policy</td><td class="mono">p1 · route chat</td></tr>
+<tr><td>Scoring</td><td>deterministic contract checks, then a blind pairwise judge in both orders; only matching results count</td></tr>
+<tr><td>Judge</td><td class="mono">scripted-judge at judge · rubric default-v1 sha256:6…</td></tr>
+<tr><td>Seed</td><td class="mono">42</td></tr>
+<tr><td>Digests</td><td class="mono">spec sha256:70feeba0994333279af6dbb9770218e245c9fbbde8adf78946f0d2f491cd6c3b<br>cohort sha256:21a1376469192f2b5b960979a0e526ebd3811f5797fa84b71d52a20e8e041bf0</td></tr>
+<tr><td>Build</td><td class="mono">be9f9a7</td></tr>
+</table>
+
+<h2>Assumptions</h2>
+<ul><li>The interval assumes requests are independent and representative of the traffic you care about.</li><li>Repeated turns of one conversation, duplicate prompts, selective capture loss and systematic judge error all break that assumption.</li><li>The sensitivity range is missing-data uncertainty and is separate from the sampling interval.</li><li>The window and sample size should be fixed before the run; looking early and stopping on a good number invalidates the interval.</li></ul>
+
+<footer>Generated 2026-12-29 02:55:55Z by shadowlane · schema <code>shadowlane.report/v1</code> · this file is content-free; a private drill-down needs <code>--embed-payloads</code></footer>
+</main>
+</body>
+</html>
