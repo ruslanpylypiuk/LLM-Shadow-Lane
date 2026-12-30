@@ -629,6 +629,39 @@
                   ],
                   "minimum": 0,
                   "maximum": 1
+                },
+                "excess": {
+                  "description": "The run's regression rate minus the A/A rate, with Newcombe's interval for two independent samples.",
+                  "anyOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "delta": {
+                          "type": "number",
+                          "minimum": -1,
+                          "maximum": 1
+                        },
+                        "ciLow": {
+                          "type": "number",
+                          "minimum": -1,
+                          "maximum": 1
+                        },
+                        "ciHigh": {
+                          "type": "number",
+                          "minimum": -1,
+                          "maximum": 1
+                        }
+                      },
+                      "required": [
+                        "delta",
+                        "ciLow",
+                        "ciHigh"
+                      ]
+                    }
+                  ]
                 }
               },
               "required": [

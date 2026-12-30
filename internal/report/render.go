@@ -102,6 +102,9 @@ func (r *Report) Text(w io.Writer) {
 	}
 	if n := ev.NoiseFloor; n != nil {
 		p("noise floor  %s (%d / %d) from A/A run %s", pct(n.Rate.Rate), n.Numerator, n.Denominator, n.Run)
+		if x := n.Excess; x != nil {
+			p("             the regression rate is %+.1f points from it (95%% CI %+.1f to %+.1f)", x.Delta*100, x.CILow*100, x.CIHigh*100)
+		}
 	}
 	for _, name := range []string{"ttft", "total"} {
 		if m := r.metric(name); m != nil && m.P95 != nil {
@@ -145,7 +148,8 @@ const maxHTMLCases = 2000
 
 var tmpl = template.Must(template.New("report").Funcs(template.FuncMap{
 	"pct": pct, "ms": msf, "usd": usd, "signed": signed,
-	"pctv": func(v float64) string { return pct(&v) },
+	"points": func(v float64) string { return fmt.Sprintf("%+.1f", v*100) },
+	"pctv":   func(v float64) string { return pct(&v) },
 	"short": func(s string) string {
 		if len(s) > 8 {
 			return s[:8]

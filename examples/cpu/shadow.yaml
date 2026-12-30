@@ -23,6 +23,9 @@ spec:
   seed: 42
   noiseFloorRun: cpu-aa
   advisoryPolicy:
+    # Small models and a small judge are noisy, so the limit applies to the
+    # excess over the A/A run's rate.
     maxRegressionRate: 0.05
+    relativeToNoiseFloor: true
     minCoverage: 0.90
     minJudgeAgreement: 0.80

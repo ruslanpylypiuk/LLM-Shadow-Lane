@@ -94,7 +94,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
     <span><i style="background:var(--neutral-bg)"></i>{{$o.Unresolved}} unresolved · {{$o.CandidateFailures}} candidate failures · {{$o.NotRun}} not run · {{$o.Pending}} pending</span>
   </div>
   {{if $reg.Direction.PValue}}<p class="sub">Direction: {{$reg.Direction.Regressions}} worse against {{$reg.Direction.Improvements}} better, p = {{printf "%.3f" (deref $reg.Direction.PValue)}} ({{$reg.Direction.Method}}).</p>{{end}}
-  {{if .Evidence.NoiseFloor}}<p class="sub">Noise floor: {{pct .Evidence.NoiseFloor.Rate.Rate}} ({{.Evidence.NoiseFloor.Numerator}} of {{.Evidence.NoiseFloor.Denominator}}) regressions in A/A run <code>{{.Evidence.NoiseFloor.Run}}</code>, where nothing changed.</p>{{end}}
+  {{if .Evidence.NoiseFloor}}<p class="sub">Noise floor: {{pct .Evidence.NoiseFloor.Rate.Rate}} ({{.Evidence.NoiseFloor.Numerator}} of {{.Evidence.NoiseFloor.Denominator}}) regressions in A/A run <code>{{.Evidence.NoiseFloor.Run}}</code>, where nothing changed.{{with .Evidence.NoiseFloor.Excess}} This run's rate is {{points .Delta}} points from it (95% CI {{points .CILow}} to {{points .CIHigh}}).{{end}}</p>{{end}}
 </div>
 
 {{if .Advisory}}

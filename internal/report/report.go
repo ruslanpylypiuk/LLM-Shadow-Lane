@@ -183,6 +183,15 @@ type NoiseFloor struct {
 	Run    string `json:"run"`
 	Status string `json:"status"`
 	Rate
+	// Excess is the run's regression rate minus this rate. Null when either
+	// run has no evaluated pair.
+	Excess *Excess `json:"excess"`
+}
+
+type Excess struct {
+	Delta  float64 `json:"delta"`
+	CILow  float64 `json:"ciLow"`
+	CIHigh float64 `json:"ciHigh"`
 }
 
 type Calibration struct {
@@ -721,6 +730,9 @@ func Compute(in Input) (*Report, error) {
 	case in.Noise != nil:
 		no := tally(in.NoiseMembers, "primary")
 		ev.NoiseFloor = &NoiseFloor{Run: in.Noise.Name, Status: in.Noise.Status, Rate: rate(no.Regressions, no.Evaluated())}
+		if d, lo, hi, ok := eval.DiffInterval(ev.Regression.Numerator, ev.Regression.Denominator, no.Regressions, no.Evaluated(), confidence); ok {
+			ev.NoiseFloor.Excess = &Excess{Delta: d, CILow: lo, CIHigh: hi}
+		}
 		if in.Noise.Status != "sealed" {
 			warn("The noise-floor run %q is not sealed.", in.Noise.Name)
 		}
@@ -731,11 +743,10 @@ func Compute(in Input) (*Report, error) {
 	}
 
 	if p := s.AdvisoryPolicy; p != nil {
-		// The verdict compares the rate with a fixed limit. When sampling
-		// and judge noise alone exceed that limit, a fail says nothing
-		// about the candidate.
-		if nf := ev.NoiseFloor; nf != nil && nf.Rate.Rate != nil && *nf.Rate.Rate >= p.MaxRegressionRate {
-			warn("The noise floor (%.1f%%) is at or above the %.1f%% regression limit: the stable model would not clear this limit against itself. Read the regression rate against the floor.",
+		// A fixed limit says nothing about the candidate when sampling and
+		// judge noise alone exceed it.
+		if nf := ev.NoiseFloor; !p.RelativeToNoiseFloor && nf != nil && nf.Rate.Rate != nil && *nf.Rate.Rate >= p.MaxRegressionRate {
+			warn("The noise floor (%.1f%%) is at or above the %.1f%% regression limit: the stable model would not clear this limit against itself. Read the regression rate against the floor, or set advisoryPolicy.relativeToNoiseFloor.",
 				*nf.Rate.Rate*100, p.MaxRegressionRate*100)
 		}
 		r.Advisory = advise(*p, r)
@@ -753,9 +764,26 @@ func advise(p config.AdvisoryPolicy, r *Report) *Advisory {
 	holdf := func(format string, v ...any) { hold = append(hold, fmt.Sprintf(format, v...)) }
 
 	lo, hi, ok := eval.Wilson(reg.Numerator, reg.Denominator, p.Confidence)
-	switch {
+	passed := fmt.Sprintf("regression rate upper bound %.1f%% is within the %.1f%% limit", hi*100, p.MaxRegressionRate*100)
+	switch nf := ev.NoiseFloor; {
 	case !ok:
 		holdf("no pair was evaluated")
+	case p.RelativeToNoiseFloor && nf == nil:
+		holdf("the limit is relative to the noise floor, and the noise floor was not measured")
+	case p.RelativeToNoiseFloor:
+		d, dlo, dhi, ok := eval.DiffInterval(reg.Numerator, reg.Denominator, nf.Numerator, nf.Denominator, p.Confidence)
+		passed = fmt.Sprintf("the regression rate exceeds the noise floor by at most %.1f points, within the %.1f-point limit", dhi*100, p.MaxRegressionRate*100)
+		switch {
+		case !ok:
+			holdf("no pair was evaluated in the noise-floor run")
+		case dlo > p.MaxRegressionRate:
+			failf("the regression rate exceeds the noise floor by %.1f points, and the lower bound of %.1f points is above the %.1f-point limit", d*100, dlo*100, p.MaxRegressionRate*100)
+		case dhi > p.MaxRegressionRate:
+			holdf("the regression rate exceeds the noise floor by %.1f points, and the upper bound of %.1f points is above the %.1f-point limit", d*100, dhi*100, p.MaxRegressionRate*100)
+		}
+		if nf.Status != "sealed" {
+			holdf("the noise-floor run is not sealed")
+		}
 	case lo > p.MaxRegressionRate:
 		failf("regression rate lower bound %.1f%% is above the %.1f%% limit", lo*100, p.MaxRegressionRate*100)
 	case hi > p.MaxRegressionRate:
@@ -819,7 +847,7 @@ func advise(p config.AdvisoryPolicy, r *Report) *Advisory {
 		a.Status, a.Reasons = "inconclusive", hold
 	default:
 		a.Status = "pass"
-		a.Reasons = []string{fmt.Sprintf("regression rate upper bound %.1f%% is within the %.1f%% limit and every other limit holds", hi*100, p.MaxRegressionRate*100)}
+		a.Reasons = []string{passed + " and every other limit holds"}
 	}
 	return a
 }
