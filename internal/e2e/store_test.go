@@ -228,9 +228,10 @@ func TestExpiredPayloadsAreNotRun(t *testing.T) {
 		t.Fatal(n, err)
 	}
 	time.Sleep(60 * time.Millisecond)
-	removed, err := st.PurgeExpired(ctx, time.Hour)
-	if err != nil || removed != 1 {
-		t.Fatalf("PurgeExpired removed %d, err %v", removed, err)
+	// The payload stays on disk until its day's partition is dropped. It is
+	// expired all the same, and its member must not run.
+	if _, err := st.PurgeExpired(ctx, time.Hour, time.Hour); err != nil {
+		t.Fatal(err)
 	}
 	if got := outcomes(t, st, "r"); got["not_run/payload_expired"] != 1 || got["pending"] != 2 {
 		t.Fatalf("outcomes = %v", got)

@@ -47,9 +47,8 @@ const corpusSeed = 20261229
 
 var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))
 
-// newDB creates a throwaway database, migrates it and drops it afterwards. It
-// returns the owner's store and the database URL.
-func newDB(t *testing.T) (*store.Store, *url.URL) {
+// createDB creates a throwaway empty database and drops it afterwards.
+func createDB(t *testing.T) *url.URL {
 	t.Helper()
 	admin := os.Getenv("SHADOWLANE_TEST_DATABASE_URL")
 	if admin == "" {
@@ -61,24 +60,11 @@ func newDB(t *testing.T) (*store.Store, *url.URL) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer conn.Close(ctx)
 	if _, err := conn.Exec(ctx, "CREATE DATABASE "+name); err != nil {
 		t.Fatal(err)
 	}
-	conn.Close(ctx)
-	u, err := url.Parse(admin)
-	if err != nil {
-		t.Fatal(err)
-	}
-	u.Path = "/" + name
-	st, err := store.Open(ctx, u.String(), store.Options{MaxConns: 8})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := st.Migrate(ctx); err != nil {
-		t.Fatal(err)
-	}
 	t.Cleanup(func() {
-		st.Close()
 		conn, err := pgx.Connect(ctx, admin)
 		if err != nil {
 			return
@@ -86,6 +72,28 @@ func newDB(t *testing.T) (*store.Store, *url.URL) {
 		defer conn.Close(ctx)
 		conn.Exec(ctx, "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)") //nolint:errcheck
 	})
+	u, err := url.Parse(admin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.Path = "/" + name
+	return u
+}
+
+// newDB creates a throwaway database and migrates it. It returns the owner's
+// store and the database URL.
+func newDB(t *testing.T) (*store.Store, *url.URL) {
+	t.Helper()
+	u := createDB(t)
+	ctx := context.Background()
+	st, err := store.Open(ctx, u.String(), store.Options{MaxConns: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(st.Close)
+	if _, err := st.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
 	return st, u
 }
 

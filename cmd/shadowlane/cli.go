@@ -481,11 +481,12 @@ func runPurge(ctx context.Context, args []string) error {
 	if err != nil {
 		return err
 	}
-	n, err := st.PurgeExpired(ctx, cfg.Capture.Retention.Aggregates.D())
+	p, err := st.PurgeExpired(ctx, cfg.Capture.Retention.Payloads.D(), cfg.Capture.Retention.Aggregates.D())
 	if err != nil {
 		return err
 	}
-	fmt.Printf("%d expired payloads removed\n", n)
+	fmt.Printf("%d expired payload partitions dropped, %d created, %d expired payloads deleted from the default partition\n",
+		p.PartitionsDropped, p.PartitionsCreated, p.Rows)
 	return nil
 }
 

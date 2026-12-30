@@ -1,0 +1,61 @@
+# Retention
+
+What shadowlane keeps, for how long, and how it goes away.
+
+| What | Kept for | Setting |
+|---|---|---|
+| Sanitized request and stable answer (`trace_payloads`) | 7 days from capture | `capture.retention.payloads` |
+| Candidate answers and judge detail derived from a payload | as long as the payload | the same |
+| Trace metadata, runs, outcomes, counter snapshots: no text | 30 days | `capture.retention.aggregates` |
+
+## How a payload expires
+
+A payload cannot be read from the moment it expires. Every query that returns payload text checks the expiry time, the worker will not start a member whose payload has expired, and a replay plan leaves such traces out.
+
+Removal from disk is by partition. `trace_payloads` is partitioned by the UTC day a payload expires on. When that day is over, every row in its partition has expired, and the cleanup job drops the table. There is no `DELETE` of payload rows and nothing for vacuum to reclaim.
+
+The cost is lateness: a payload stays on disk until the end of the UTC day it expires on, plus the time to the next cleanup run. With the chart's hourly job that is at most 25 hours after expiry. Until then it is unreadable through shadowlane and readable by anyone who can query the table.
+
+## The cleanup job
+
+`shadowlane purge --expired`, hourly in the chart (`cleanup.schedule`), as the user that owns the schema:
+
+1. removes candidate answers and judge detail whose payload has expired;
+2. drops the payload partitions whose day is over, and creates partitions up to the retention plus two days ahead;
+3. deletes expired rows from the default partition (see below);
+4. deletes trace metadata, runs and snapshots past the aggregate retention;
+5. deletes payloads again for every trace that was ever purged by hand, so a restore from backup does not bring them back;
+6. marks work that can no longer run.
+
+Dropping or creating a partition needs a lock that conflicts with captures or with queries on the payload table. The job waits at most 5 seconds for it and otherwise fails, and the next run tries again. A capture that waits for the lock is not on the request path: the client already has its answer.
+
+## When a partition is missing
+
+A payload whose expiry day has no partition goes to the default partition, `trace_payloads_default`. Nothing is lost and nothing fails. Rows there are deleted one by one when they expire, as every payload was before partitioning.
+
+A day stays without a partition for as long as the default partition holds a row for it, because PostgreSQL will not create a partition that overlaps rows in the default. This happens when:
+
+- the cleanup job did not run for longer than the horizon (two weeks after a migration, the retention plus two days after a cleanup run);
+- `capture.retention.payloads` was raised, until the next cleanup run.
+
+It ends by itself when that day's rows have expired and been deleted.
+
+## Removing one trace
+
+`shadowlane purge --trace <id>` deletes the payload, the candidate answers and the judge detail of one trace at once, and records the purge. Counts stay. A report that was already exported still contains what it contained.
+
+## Upgrading from a schema without partitions
+
+Migration 3 copies `trace_payloads` into the partitioned table and drops the old one, in one transaction, under an exclusive lock. Captures wait or are dropped (and counted) while it runs, and the proxy keeps forwarding. Take a backup first, and expect the copy to take time in proportion to the table's size.
+
+Rows that expire within two weeks of the migration land in day partitions. Later ones go to the default partition.
+
+## What was checked
+
+- [`partitions_test.go`](../internal/e2e/partitions_test.go): a payload lands in its day's partition; an expired day's partition is dropped with its payload and the derived candidate text; rows with no day partition go to the default partition and are deleted when expired; a day held by the default partition is skipped without an error; a second pass does nothing; a purge of one trace reaches into its partition.
+- The same file migrates a version-2 database that holds payloads and checks that each one is kept and where it lands.
+- `EXPLAIN ANALYZE` on PostgreSQL 17 with 20,000 payloads over 7 days: looking up one trace's payload scans 2 partitions out of 16, where the same query without the expiry condition in the join scans all 7 that hold rows.
+
+- On the kind demo: a database at version 2 with 200 payloads was upgraded in place by the chart's migration job. All 200 were kept, the proxy captured 40 more through its scoped user, and the cleanup job ran.
+
+Not checked: the migration on a large table, drop and create under sustained capture load, and backups. Backups keep what they contained: give them an expiry no longer than the payload retention.

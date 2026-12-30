@@ -249,7 +249,7 @@ make release-image # both binaries, the chart and the multi-arch image, into dis
 |---|---|
 | Streaming | Chunks are flushed to the client as they arrive, and the copy is parsed afterwards. Time to first token is measured the same way on both arms. A cut stream is counted, never repaired |
 | Tool calls with side effects | Tool calls are compared as data and never executed. There is no tool executor in the code, and the worker's NetworkPolicy allows only the database and the declared inference endpoints. The demo has a candidate propose a destructive call against a tripwire service and checks that it got zero requests |
-| PII | The proxy rebuilds each request from an allow-list of fields and masks emails, phone numbers, card numbers, IBANs, IP addresses and JWTs before anything is stored. A request that looks like it holds a credential is dropped. Requests changed by masking never enter the headline comparison. Clients can opt out per request with a header. Payloads expire after 7 days. Pattern masking does not catch names or free text, so sensitive routes should stay off |
+| PII | The proxy rebuilds each request from an allow-list of fields and masks emails, phone numbers, card numbers, IBANs, IP addresses and JWTs before anything is stored. A request that looks like it holds a credential is dropped. Requests changed by masking never enter the headline comparison. Clients can opt out per request with a header. Payloads expire after 7 days ([how](docs/retention.md)). Pattern masking does not catch names or free text, so sensitive routes should stay off |
 | Judge noise and position bias | Every pair is judged twice with the answers swapped. Disagreement, abstention and invalid output are "unresolved", not a guess. `shadowlane calibrate` scores the judge against labelled pairs, and an A/A run measures how often the pipeline reports a regression when nothing changed |
 | Statistical confidence | A Wilson interval on the regression rate, a sensitivity range for members that could not be evaluated, an exact binomial test for direction, and a seeded paired bootstrap for latency percentiles. The statistics code is tested against SciPy reference values |
 | Cost | Every run needs finite limits. Spend is reserved in PostgreSQL before each call and a call is never sent twice. A call whose cost is unknown stays at its ceiling. A replay must fit its worst case before it starts |
@@ -281,7 +281,7 @@ The report shows what it does not know. It has a capture funnel by request size 
 - [x] **Scoped database roles.** A capture role for the proxy, a worker role and a read-only role, reset on every `migrate`. The end-to-end tests and the kind demo run under them. Creating the login users and their passwords is left to the operator
 - [ ] **An apply on AWS.** A funded sandbox run of the stack, with the scoped roles' login users created on RDS
 - [x] **JSON Schemas for the config and the run spec.** For editors and CI. A test keeps them in step with the Go types, and `shadowlane validate` still checks the rules that span fields
-- [ ] **Daily table partitions.** Expiry deletes rows through an hourly CronJob today
+- [x] **Daily payload partitions.** Payloads are partitioned by the day they expire, and the hourly cleanup drops a day's partition when the day is over. A payload is unreadable from its expiry and leaves the disk up to 25 hours later. Tested, including the upgrade of a database that holds payloads. Not tried on a large table or under load
 - [ ] **Signed image, SBOM, releases.** The release workflow is written: multi-arch image with SBOM and provenance, cosign signatures, the chart as an OCI artifact. CI runs its build half on every pull request. No tag has been pushed, so nothing is published or signed yet
 
 &nbsp;
@@ -308,6 +308,7 @@ Shadow Lane does not serve candidate answers, shift traffic or promote anything.
 | [Results](docs/results) | The demo log, the fault-injection log, the three benchmark runs, the reports the demo produced, and the [real-model run](docs/results/cpu) |
 | [Observability](docs/observability.md) | The Prometheus metrics, the Grafana dashboard, the OpenTelemetry spans and their attributes, and how to turn tracing on |
 | [Database roles](docs/database-roles.md) | What the proxy, the worker and a reader may do in PostgreSQL, how to create their users, and what was checked |
+| [Retention](docs/retention.md) | What is kept for how long, how a payload expires, what the cleanup job does, and the upgrade to partitions |
 | [Releasing](docs/releasing.md) | What a version tag publishes, how to cut a release and how to verify one |
 | [Run specs](examples/runs) | A shadow run, an A/A run and a replay |
 | [AWS module](infra/modules/shadowlane-aws/README.md), [example stack](infra/live/example/README.md) | What the Terraform module creates, how the database URL reaches the cluster, cost and teardown |

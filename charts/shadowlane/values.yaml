@@ -60,6 +60,8 @@ migration:
   # false: an ordinary Job that waits for the database, for the demo.
   hook: true
 
+# Drops expired payload partitions and creates the coming days' (docs/retention.md).
+# With this off, payloads stay on disk past their expiry.
 cleanup:
   enabled: true
   schedule: "17 * * * *"

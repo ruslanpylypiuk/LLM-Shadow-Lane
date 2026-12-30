@@ -326,7 +326,7 @@ func (s *Store) Sweep(ctx context.Context) error {
 func (s *Store) Candidates(ctx context.Context, q TraceQuery) ([]TraceMeta, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT t.id::text, t.input_digest, t.fidelity, t.size_bucket, t.request_bytes, octet_length(p.answer), p.expires_at
-		FROM traces t JOIN trace_payloads p ON p.trace_id = t.id
+		FROM traces t JOIN trace_payloads p ON p.trace_id = t.id AND p.expires_at = t.expires_at
 		WHERE t.captured_at >= $1 AND t.captured_at < $2
 		  AND t.stable_revision = $3 AND t.policy_revision = $4
 		  AND ($5 = '' OR t.route = $5)
@@ -474,7 +474,7 @@ func (s *Store) LoadMember(ctx context.Context, l *Lease) (*Member, error) {
 		SELECT m.cohort, m.admitted_at, `+traceCols+`, p.request, p.answer, `+answerCols+`
 		FROM run_members m
 		JOIN traces t ON t.id = m.trace_id
-		LEFT JOIN trace_payloads p ON p.trace_id = t.id AND p.expires_at > now()
+		LEFT JOIN trace_payloads p ON p.trace_id = t.id AND p.expires_at = t.expires_at AND p.expires_at > now()
 		LEFT JOIN answers a ON a.run_id = m.run_id AND a.trace_id = m.trace_id
 		WHERE m.run_id = $1 AND m.trace_id = $2`, l.RunID, l.TraceID).Scan(dest...)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -604,7 +604,7 @@ func (s *Store) Members(ctx context.Context, runID string, withPayloads bool) ([
 			`+traceCols+`, p.request, p.answer, `+answerCols+`
 		FROM run_members m
 		JOIN traces t ON t.id = m.trace_id
-		LEFT JOIN trace_payloads p ON $2 AND p.trace_id = t.id AND p.expires_at > now()
+		LEFT JOIN trace_payloads p ON $2 AND p.trace_id = t.id AND p.expires_at = t.expires_at AND p.expires_at > now()
 		LEFT JOIN answers a ON a.run_id = m.run_id AND a.trace_id = m.trace_id
 		WHERE m.run_id = $1 ORDER BY m.ordinal`, runID, withPayloads)
 	if err != nil {
@@ -731,33 +731,73 @@ func (s *Store) PurgeTrace(ctx context.Context, id string) error {
 	return tx.Commit(ctx)
 }
 
-// PurgeExpired deletes expired payloads and the text derived from them, then
-// trace metadata and snapshots older than the aggregate retention, then
-// reapplies logged purges. It returns the number of payloads removed.
-func (s *Store) PurgeExpired(ctx context.Context, aggregates time.Duration) (int64, error) {
+// Purged is what one cleanup pass did.
+type Purged struct {
+	// PartitionsDropped counts day partitions removed whole. Their rows are
+	// not counted.
+	PartitionsDropped int
+	PartitionsCreated int
+	// Rows counts expired payloads deleted one by one from the default
+	// partition.
+	Rows int64
+}
+
+// PurgeExpired removes the text derived from expired payloads, drops the
+// payload partitions whose day is over, keeps partitions ready for the days
+// a payload captured now can expire on, deletes expired rows that had no day
+// partition, then trace metadata and snapshots older than the aggregate
+// retention, and reapplies logged purges.
+func (s *Store) PurgeExpired(ctx context.Context, payloads, aggregates time.Duration) (Purged, error) {
+	var p Purged
 	if _, err := s.pool.Exec(ctx, `UPDATE answers a SET answer = NULL FROM trace_payloads p
 		WHERE a.trace_id = p.trace_id AND p.expires_at <= now() AND a.answer IS NOT NULL`); err != nil {
-		return 0, err
+		return p, err
 	}
 	if _, err := s.pool.Exec(ctx, `UPDATE run_members m SET detail = NULL FROM trace_payloads p
 		WHERE m.trace_id = p.trace_id AND p.expires_at <= now() AND m.detail IS NOT NULL`); err != nil {
-		return 0, err
+		return p, err
 	}
-	tag, err := s.pool.Exec(ctx, `DELETE FROM trace_payloads WHERE expires_at <= now()`)
+	if err := s.payloadPartitions(ctx, payloads, &p); err != nil {
+		return p, err
+	}
+	tag, err := s.pool.Exec(ctx, `DELETE FROM trace_payloads_default WHERE expires_at <= now()`)
 	if err != nil {
-		return 0, err
+		return p, err
 	}
+	p.Rows = tag.RowsAffected()
 	for _, q := range []string{
 		`DELETE FROM traces WHERE captured_at < now() - $1::interval`,
 		`DELETE FROM proxy_snapshots WHERE at < now() - $1::interval`,
 		`DELETE FROM runs WHERE sealed_at < now() - $1::interval`,
 	} {
 		if _, err := s.pool.Exec(ctx, q, aggregates); err != nil {
-			return tag.RowsAffected(), err
+			return p, err
 		}
 	}
 	if _, err := s.pool.Exec(ctx, `DELETE FROM trace_payloads p USING purges g WHERE p.trace_id = g.trace_id`); err != nil {
-		return tag.RowsAffected(), err
+		return p, err
 	}
-	return tag.RowsAffected(), s.Sweep(ctx)
+	return p, s.Sweep(ctx)
+}
+
+// payloadPartitions creates and drops day partitions. Both need a lock that
+// conflicts with captures or with readers of the payload table, so the call
+// gives up after a few seconds instead of queueing captures behind a long
+// query. The next cleanup run tries again.
+func (s *Store) payloadPartitions(ctx context.Context, payloads time.Duration, p *Purged) error {
+	// A payload captured now expires at most this many days from today (UTC),
+	// with a day to spare for a cleanup run that is late.
+	ahead := int(payloads/(24*time.Hour)) + 2
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if _, err := tx.Exec(ctx, `SET LOCAL lock_timeout = '5s'`); err != nil {
+		return err
+	}
+	if err := tx.QueryRow(ctx, `SELECT created, dropped FROM shadowlane_payload_partitions($1)`, ahead).Scan(&p.PartitionsCreated, &p.PartitionsDropped); err != nil {
+		return fmt.Errorf("payload partitions: %w", err)
+	}
+	return tx.Commit(ctx)
 }
