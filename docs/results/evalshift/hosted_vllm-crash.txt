@@ -1,0 +1,146 @@
+◇ doctor         ......................................... ok
+◇ max cost       .................................... ≤ $0.00
+  evaluate      
+  analyze       
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ /work/.venv/lib/python3.12/site-packages/evalshift_cli/cli/commands/compare. │
+│ py:500 in compare_command                                                    │
+│                                                                              │
+│   497 │   │   │   console.print(                                             │
+│   498 │   │   │   │   f"{selection.name}: {selection.source} →               │
+│       {selection.target}", markup=False                                      │
+│   499 │   │   │   )                                                          │
+│ ❱ 500 │   │   passed = _compare_one(                                         │
+│   501 │   │   │   selection,                                                 │
+│   502 │   │   │   cfg=cfg,                                                   │
+│   503 │   │   │   config_path=config_path,                                   │
+│                                                                              │
+│ /work/.venv/lib/python3.12/site-packages/evalshift_cli/cli/commands/compare. │
+│ py:633 in _compare_one                                                       │
+│                                                                              │
+│   630 │   │   │   │   │   update(live)                                       │
+│   631 │   │   │   │                                                          │
+│   632 │   │   │   │   try:                                                   │
+│ ❱ 633 │   │   │   │   │   run_result = asyncio.run(                          │
+│   634 │   │   │   │   │   │   run_orchestrator(                              │
+│   635 │   │   │   │   │   │   │   config=cfg,                                │
+│   636 │   │   │   │   │   │   │   config_path=config_path,                   │
+│                                                                              │
+│ /usr/local/lib/python3.12/asyncio/runners.py:195 in run                      │
+│                                                                              │
+│   192 │   │   │   "asyncio.run() cannot be called from a running event       │
+│       loop")                                                                 │
+│   193 │                                                                      │
+│   194 │   with Runner(debug=debug, loop_factory=loop_factory) as runner:     │
+│ ❱ 195 │   │   return runner.run(main)                                        │
+│   196                                                                        │
+│   197                                                                        │
+│   198 def _cancel_all_tasks(loop):                                           │
+│                                                                              │
+│ /usr/local/lib/python3.12/asyncio/runners.py:118 in run                      │
+│                                                                              │
+│   115 │   │                                                                  │
+│   116 │   │   self._interrupt_count = 0                                      │
+│   117 │   │   try:                                                           │
+│ ❱ 118 │   │   │   return self._loop.run_until_complete(task)                 │
+│   119 │   │   except exceptions.CancelledError:                              │
+│   120 │   │   │   if self._interrupt_count > 0:                              │
+│   121 │   │   │   │   uncancel = getattr(task, "uncancel", None)             │
+│                                                                              │
+│ /usr/local/lib/python3.12/asyncio/base_events.py:691 in run_until_complete   │
+│                                                                              │
+│    688 │   │   if not future.done():                                         │
+│    689 │   │   │   raise RuntimeError('Event loop stopped before Future      │
+│        completed.')                                                          │
+│    690 │   │                                                                 │
+│ ❱  691 │   │   return future.result()                                        │
+│    692 │                                                                     │
+│    693 │   def stop(self):                                                   │
+│    694 │   │   """Stop running the event loop.                               │
+│                                                                              │
+│ /work/.venv/lib/python3.12/site-packages/evalshift_cli/runner/orchestrator.p │
+│ y:317 in run_orchestrator                                                    │
+│                                                                              │
+│    314 │   client_inst = client or ModelClient()                             │
+│    315 │                                                                     │
+│    316 │   try:                                                              │
+│ ❱  317 │   │   result = await _process_work(                                 │
+│    318 │   │   │   cons=cons,                                                │
+│    319 │   │   │   run_dir=run_dir,                                          │
+│    320 │   │   │   state=state,                                              │
+│                                                                              │
+│ /work/.venv/lib/python3.12/site-packages/evalshift_cli/runner/orchestrator.p │
+│ y:1166 in _process_work                                                      │
+│                                                                              │
+│   1163 │                                                                     │
+│   1164 │   progress_ctx = progress if progress is not None else              │
+│        nullcontext()                                                         │
+│   1165 │   with progress_ctx:                                                │
+│ ❱ 1166 │   │   await asyncio.gather(*(_do_one(item) for item in pending))    │
+│   1167 │                                                                     │
+│   1168 │   # Final checkpoint + status flip. Runtime-discovered temperature  │
+│   1169 │   # rejections join the probe-detected list here so the report's    │
+│                                                                              │
+│ /work/.venv/lib/python3.12/site-packages/evalshift_cli/runner/orchestrator.p │
+│ y:1126 in _do_one                                                            │
+│                                                                              │
+│   1123 │   │   async with sem:                                               │
+│   1124 │   │   │   tmpl = template_by_id[item.prompt.id]                     │
+│   1125 │   │   │   prompt_text = render(tmpl.content, item.example.inputs)   │
+│ ❱ 1126 │   │   │   call = await _execute(                                    │
+│   1127 │   │   │   │   client=client,                                        │
+│   1128 │   │   │   │   cache=cache,                                          │
+│   1129 │   │   │   │   run_id=state.run_id,                                  │
+│                                                                              │
+│ /work/.venv/lib/python3.12/site-packages/evalshift_cli/runner/orchestrator.p │
+│ y:1239 in _execute                                                           │
+│                                                                              │
+│   1236 │   )                                                                 │
+│   1237 │                                                                     │
+│   1238 │   if item.tools:                                                    │
+│ ❱ 1239 │   │   return await _execute_with_tools(                             │
+│   1240 │   │   │   client=client,                                            │
+│   1241 │   │   │   cache=cache,                                              │
+│   1242 │   │   │   run_id=run_id,                                            │
+│                                                                              │
+│ /work/.venv/lib/python3.12/site-packages/evalshift_cli/runner/orchestrator.p │
+│ y:1416 in _execute_with_tools                                                │
+│                                                                              │
+│   1413 │   (:attr:`Call.latency_replayed`).                                  │
+│   1414 │   """                                                               │
+│   1415 │   rounds = item.example.rounds_to_replay()                          │
+│ ❱ 1416 │   tools_payload = serialize_tools(canonical_id, item.tools)         │
+│   1417 │   cached_rounds = 0                                                 │
+│   1418 │                                                                     │
+│   1419 │   merged_calls: list[ToolCall] = []                                 │
+│                                                                              │
+│ /work/.venv/lib/python3.12/site-packages/evalshift_cli/models/client.py:816  │
+│ in serialize_tools                                                           │
+│                                                                              │
+│    813 │   source: anything that changes what the provider receives — a      │
+│        tool's                                                                │
+│    814 │   schema, description, ``strict`` flag, or the list order — changes │
+│        the key.                                                              │
+│    815 │   """                                                               │
+│ ❱  816 │   provider = detect_provider(canonical)                             │
+│    817 │   return [t.to_anthropic() if provider == "anthropic" else          │
+│        t.to_openai() for t in tools]                                         │
+│    818                                                                       │
+│    819                                                                       │
+│                                                                              │
+│ /work/.venv/lib/python3.12/site-packages/evalshift_cli/evaluators/tool_parse │
+│ r.py:72 in detect_provider                                                   │
+│                                                                              │
+│    69 │   │   # back in OpenAI's ``tool_calls`` shape wherever the model is  │
+│       hosted                                                                 │
+│    70 │   │   # (deepseek/, azure_ai/, bedrock/, hosted_vllm/, openrouter/   │
+│       ...).                                                                  │
+│    71 │   │   return "openai"                                                │
+│ ❱  72 │   raise ToolParseError(                                              │
+│    73 │   │   provider="unknown",                                            │
+│    74 │   │   reason=f"cannot detect provider for model id: {model_id!r}",   │
+│    75 │   │   raw=model_id,                                                  │
+╰──────────────────────────────────────────────────────────────────────────────╯
+ToolParseError: unknown: cannot detect provider for model id: 
+'hosted_vllm/qwen2.5-1.5b-instruct'
+exit=1

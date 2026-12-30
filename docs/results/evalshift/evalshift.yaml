@@ -1,0 +1,41 @@
+# Hands-on comparison for shadowlane: the same two quantizations and the same
+# judge model as `make demo-cpu`, on 40 of its requests. Policy numbers and the
+# judge criterion are the ones `evalshift init --profile quantization` writes.
+version: 1
+prompts:
+  - id: replay
+    detection: manual
+    content: "{input}"
+    variables: [input]
+defaults:
+  source_model: openai/qwen2.5-1.5b-instruct
+  target_model: deepseek/qwen2.5-1.5b-instruct
+  judge_model: lm_studio/phi-4-mini-instruct
+  concurrency: 1
+  max_tokens: 256
+evaluators:
+  llm_judge:
+    - criterion_name: equivalence
+      criterion_prompt: >
+        Which output is more complete and correct? Prefer valid JSON over
+        fenced or malformed JSON, no dropped or invented fields or entity
+        ids, and conclusions grounded in the input. Answer "tie" when both
+        are equivalent in substance and differ only in wording.
+      judge_model: lm_studio/phi-4-mini-instruct
+      blocking: true
+  tool_selection:
+    - name: tools
+      conformance: "off"
+      divergence: set
+  tool_arguments:
+    - name: args
+      against: source
+migration_policy:
+  max_overall_regression_rate: 0.02
+  max_critical_regressions: 0
+  min_equivalence_rate: 0.97
+  max_tool_argument_drift: 0.005
+  max_tool_divergence: 0.02
+  max_invariant_violations: 0
+  max_cost_increase: 0.00
+  max_latency_increase: 0.20
