@@ -90,6 +90,15 @@ serviceMonitor:
   enabled: false
   interval: 30s
 
+# A Grafana dashboard for the metrics above, as a ConfigMap. A Grafana
+# sidecar that watches for the label loads it.
+dashboard:
+  enabled: false
+  labels:
+    grafana_dashboard: "1"
+  # For example grafana_folder: LLM
+  annotations: {}
+
 podSecurityContext:
   runAsNonRoot: true
   runAsUser: 65532

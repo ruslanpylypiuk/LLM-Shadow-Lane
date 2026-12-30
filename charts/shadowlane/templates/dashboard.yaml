@@ -1,0 +1,17 @@
+{{- if .Values.dashboard.enabled }}
+# Picked up by a Grafana sidecar that loads dashboards from labelled
+# ConfigMaps, as in kube-prometheus-stack.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "shadowlane.name" . }}-dashboard
+  labels:
+    {{- include "shadowlane.labels" . | nindent 4 }}
+    {{- toYaml .Values.dashboard.labels | nindent 4 }}
+  {{- with .Values.dashboard.annotations }}
+  annotations: {{- toYaml . | nindent 4 }}
+  {{- end }}
+data:
+  shadowlane.json: |-
+    {{- .Files.Get "dashboards/shadowlane.json" | nindent 4 }}
+{{- end }}

@@ -4,7 +4,7 @@ Shadow Lane exposes Prometheus metrics on the admin port of the proxy and the wo
 
 ## Metrics
 
-Both processes serve `/metrics` on the admin port (`:9090` in the chart), next to `/healthz` and `/readyz`. Set `serviceMonitor.enabled` for a Prometheus Operator `ServiceMonitor`.
+Both processes serve `/metrics` on the admin port (`:9090` in the chart), next to `/healthz` and `/readyz`. Set `serviceMonitor.enabled` for a Prometheus Operator `PodMonitor` on that port.
 
 | Metric | Type | Labels | From |
 |---|---|---|---|
@@ -21,6 +21,19 @@ Both processes serve `/metrics` on the admin port (`:9090` in the chart), next t
 Every label has a fixed set of values. Run names, trace IDs and model names are never labels.
 
 `shadowlane_capture_events_total` is the capture funnel. Its `event` label takes the same names the report uses: `incoming`, `sampled`, `handed_off`, `stored`, `admitted`, and one name per reason a request was not captured.
+
+## Dashboard
+
+[`charts/shadowlane/dashboards/shadowlane.json`](../charts/shadowlane/dashboards/shadowlane.json) is a Grafana dashboard over the metrics above: the capture funnel and its losses for the proxy, and outcomes, calls, latency and queue delay for the worker. Set `dashboard.enabled` and the chart ships it as a ConfigMap with the label `grafana_dashboard: "1"`, which the Grafana sidecar of kube-prometheus-stack loads. Without the sidecar, import the file by hand.
+
+![The dashboard in Grafana during the local demo](img/grafana-dashboard.png)
+
+The picture is from `make demo-local` on one machine, scraped every 2 seconds: 200 requests in a few seconds, then the worker carrying the runs to the end. "Requests not captured" is flat at zero because that demo loses nothing.
+
+- It reads Prometheus only. The plan also named PostgreSQL panels for per-run progress, and those are not built: use `shadowlane status` and the report.
+- It shows the system, not a run's result. Regression rates and intervals are in the report.
+- Every query was run against Prometheus 3 with data from the demo, and the dashboard was opened in Grafana 13.4. It has not been loaded through the sidecar in a cluster.
+- A test fails when the dashboard names a metric the code no longer declares.
 
 ## Traces
 

@@ -272,7 +272,7 @@ The report shows what it does not know. It has a capture funnel by request size 
 - [ ] **Latency across hosts.** The same benchmark with the client, the proxy and the model server on separate machines
 - [ ] **Hands-on comparison** with LiteLLM Lens and EvalShift. So far both were only read about
 - [x] **OpenTelemetry spans.** Optional, over OTLP. A capture span links to the caller's span, and a worker's spans link to the capture span, so serving traces gain nothing. Tested end to end with a recorder and against a local OTLP receiver. Not yet looked at in a tracing backend
-- [ ] **A Grafana dashboard.** Prometheus metrics are built
+- [x] **A Grafana dashboard.** Capture funnel, losses, outcomes, call latency and queue delay, shipped by the chart as a ConfigMap. Checked against a local Prometheus and Grafana, not through the sidecar in a cluster
 - [x] **Terraform module, Terragrunt stack for AWS, Argo CD application.** A private encrypted RDS PostgreSQL next to an existing EKS cluster, an example stack with VPC and EKS, and an `Application` manifest. Validated in CI. Never planned or applied against an AWS account
 - [ ] **An apply on AWS.** A funded sandbox run of the stack, and scoped database roles in place of the master user
 - [x] **JSON Schemas for the config and the run spec.** For editors and CI. A test keeps them in step with the Go types, and `shadowlane validate` still checks the rules that span fields
@@ -301,7 +301,7 @@ Shadow Lane does not serve candidate answers, shift traffic or promote anything.
 | [Report schema](schemas/report.v1.schema.json) | `shadowlane.report/v1`, the contract a release gate reads, with a [valid example](schemas/examples/report.valid.json) |
 | [Config schema](schemas/config.v1alpha1.schema.json), [run schema](schemas/run.v1alpha1.schema.json) | Every key of the deployment config and the run spec, with defaults and ranges |
 | [Results](docs/results) | The demo log, the fault-injection log, the three benchmark runs, the reports the demo produced, and the [real-model run](docs/results/cpu) |
-| [Observability](docs/observability.md) | The Prometheus metrics, the OpenTelemetry spans and their attributes, and how to turn tracing on |
+| [Observability](docs/observability.md) | The Prometheus metrics, the Grafana dashboard, the OpenTelemetry spans and their attributes, and how to turn tracing on |
 | [Run specs](examples/runs) | A shadow run, an A/A run and a replay |
 | [AWS module](infra/modules/shadowlane-aws/README.md), [example stack](infra/live/example/README.md) | What the Terraform module creates, how the database URL reaches the cluster, cost and teardown |
 | [Chart values](charts/shadowlane/values.yaml) | Every Helm value, and [the demo's](charts/shadowlane/values-demo.yaml) |
