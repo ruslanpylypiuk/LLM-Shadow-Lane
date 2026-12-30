@@ -1,0 +1,46 @@
+◇ doctor         ......................................... ok
+◇ max cost       .................................... ≤ $0.00
+◇ run            ......................... 80/80 · cache 2/80
+◇ evaluate      judge · tool-call
+◇ analyze       paired-t · cohen's d · BH-FDR
+⚠ 2 model calls were replayed from this project's response cache (0 on the 
+target) instead of being sent. A model that changed behind the same name will 
+not show up in them; re-run with --no-cache to send every call live.
+Migration verdict: fail
+  Overall regression rate reached 18%, above the 2% limit. Equivalent-or-better 
+rate reached 82%, below the 97% minimum. Tool-argument drift reached 10%, above 
+the 0.5% limit. Tool-selection divergence reached 30%, above the 2% limit. 
+Overall regression rate in the 'text' slice reached 16.67%, above the 2% limit. 
+Equivalent-or-better rate in the 'text' slice reached 83.33%, below the 97% 
+minimum.
+  Do not migrate globally under the configured policy.
+  These blocking evaluators scored no comparable pair and did not gate this run:
+llm_judge.equivalence. On an agent suite this usually means both models answered
+with tool calls and no prose; treat their silence as unknown, not as 
+equivalence.
+  The 'text' slice breached its overall regression rate budget (the share of 
+scored comparisons where the target did worse): 16.7% over n=30 vs the 2% limit.
+Keep text on the source model or widen that budget.
+  The 'text' slice breached its equivalent-or-better rate budget (the share of 
+comparisons where the target matched or beat the source): 83.3% over n=30 vs the
+97% minimum. Keep text on the source model or widen that budget.
+  The tool-argument drift budget of 0.5% (max_tool_argument_drift in 
+evalshift.yaml) is below the 10% granularity of 10 tool-argument comparisons — 
+effective tolerance is zero at this sample size.
+  The tool-selection divergence budget of 2% (max_tool_divergence in 
+evalshift.yaml) is below the 10% granularity of 10 tool-selection comparisons — 
+effective tolerance is zero at this sample size.
+  The overall regression rate budget of 2% (max_overall_regression_rate in 
+evalshift.yaml) in the 'text' slice is below the 3.3% granularity of 30 scored 
+comparisons — effective tolerance is zero at this sample size.
+  The tool-argument drift budget of 0.5% (max_tool_argument_drift in 
+evalshift.yaml) in the 'tools' slice is below the 10% granularity of 10 
+tool-argument comparisons — effective tolerance is zero at this sample size.
+  The tool-selection divergence budget of 2% (max_tool_divergence in 
+evalshift.yaml) in the 'tools' slice is below the 10% granularity of 10 
+tool-selection comparisons — effective tolerance is zero at this sample size.
+  Pricing unavailable for recorded tokens. The cost change is N/A.
+run    r_20261230_golden_0e6ee0
+suite  golden
+report .evalshift/runs/r_20261230_golden_0e6ee0/report.html
+exit=0

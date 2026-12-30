@@ -1,0 +1,311 @@
+{
+  "run_id": "r_20261230_golden_b10d0d",
+  "source_model": "openai/qwen2.5-1.5b-instruct",
+  "target_model": "openai/qwen2.5-1.5b-instruct-aa",
+  "verdict": "fail",
+  "overall": {
+    "n_records": 50,
+    "improved_rate": 0.02,
+    "equivalent_rate": 0.98,
+    "regression_rate": 0.0,
+    "critical_regressions": 0,
+    "tool_argument_drift_rate": 0.0,
+    "cost_increase_rate": 0.0,
+    "latency_increase_rate": 0.27894543245172776
+  },
+  "slices": {
+    "text": {
+      "name": "text",
+      "verdict": "fail",
+      "metrics": {
+        "n_records": 30,
+        "improved_rate": 0.03333333333333333,
+        "equivalent_rate": 0.9666666666666667,
+        "regression_rate": 0.0,
+        "critical_regressions": 0,
+        "tool_argument_drift_rate": 0.0,
+        "cost_increase_rate": 0.0,
+        "latency_increase_rate": 0.27894543245172776
+      },
+      "budget_results": [
+        {
+          "name": "max_overall_regression_rate",
+          "observed": 0.0,
+          "allowed": 0.02,
+          "passed": true,
+          "scope": "text",
+          "ci_low": 0.0,
+          "ci_high": 0.11351339317396876,
+          "conclusive": true,
+          "denominator": 30
+        },
+        {
+          "name": "max_critical_regressions",
+          "observed": 0.0,
+          "allowed": 0.0,
+          "passed": true,
+          "scope": "text",
+          "ci_low": null,
+          "ci_high": null,
+          "conclusive": true,
+          "denominator": 30
+        },
+        {
+          "name": "min_equivalence_rate",
+          "observed": 1.0,
+          "allowed": 0.97,
+          "passed": true,
+          "scope": "text",
+          "ci_low": 0.8864866068260312,
+          "ci_high": 1.0,
+          "conclusive": true,
+          "denominator": 30
+        },
+        {
+          "name": "max_tool_argument_drift",
+          "observed": 0.0,
+          "allowed": 0.005,
+          "passed": true,
+          "scope": "text",
+          "ci_low": 0.0,
+          "ci_high": 1.0,
+          "conclusive": false,
+          "denominator": 0
+        },
+        {
+          "name": "max_tool_divergence",
+          "observed": 0.0,
+          "allowed": 0.02,
+          "passed": true,
+          "scope": "text",
+          "ci_low": 0.0,
+          "ci_high": 1.0,
+          "conclusive": false,
+          "denominator": 0
+        },
+        {
+          "name": "max_cost_increase",
+          "observed": 0.0,
+          "allowed": 0.0,
+          "passed": true,
+          "scope": "text",
+          "ci_low": null,
+          "ci_high": null,
+          "conclusive": false,
+          "denominator": 40
+        },
+        {
+          "name": "max_latency_increase",
+          "observed": 0.27894543245172776,
+          "allowed": 0.2,
+          "passed": false,
+          "scope": "text",
+          "ci_low": null,
+          "ci_high": null,
+          "conclusive": true,
+          "denominator": 40
+        }
+      ]
+    },
+    "tools": {
+      "name": "tools",
+      "verdict": "fail",
+      "metrics": {
+        "n_records": 50,
+        "improved_rate": 0.02,
+        "equivalent_rate": 0.98,
+        "regression_rate": 0.0,
+        "critical_regressions": 0,
+        "tool_argument_drift_rate": 0.0,
+        "cost_increase_rate": 0.0,
+        "latency_increase_rate": 0.27894543245172776
+      },
+      "budget_results": [
+        {
+          "name": "max_overall_regression_rate",
+          "observed": 0.0,
+          "allowed": 0.02,
+          "passed": true,
+          "scope": "tools",
+          "ci_low": 0.0,
+          "ci_high": 0.07134759913335872,
+          "conclusive": true,
+          "denominator": 50
+        },
+        {
+          "name": "max_critical_regressions",
+          "observed": 0.0,
+          "allowed": 0.0,
+          "passed": true,
+          "scope": "tools",
+          "ci_low": null,
+          "ci_high": null,
+          "conclusive": true,
+          "denominator": 50
+        },
+        {
+          "name": "min_equivalence_rate",
+          "observed": 1.0,
+          "allowed": 0.97,
+          "passed": true,
+          "scope": "tools",
+          "ci_low": 0.9286524008666412,
+          "ci_high": 1.0,
+          "conclusive": true,
+          "denominator": 50
+        },
+        {
+          "name": "max_tool_argument_drift",
+          "observed": 0.0,
+          "allowed": 0.005,
+          "passed": true,
+          "scope": "tools",
+          "ci_low": 0.0,
+          "ci_high": 0.2775327998628892,
+          "conclusive": true,
+          "denominator": 10
+        },
+        {
+          "name": "max_tool_divergence",
+          "observed": 0.0,
+          "allowed": 0.02,
+          "passed": true,
+          "scope": "tools",
+          "ci_low": 0.0,
+          "ci_high": 0.2775327998628892,
+          "conclusive": true,
+          "denominator": 10
+        },
+        {
+          "name": "max_cost_increase",
+          "observed": 0.0,
+          "allowed": 0.0,
+          "passed": true,
+          "scope": "tools",
+          "ci_low": null,
+          "ci_high": null,
+          "conclusive": false,
+          "denominator": 40
+        },
+        {
+          "name": "max_latency_increase",
+          "observed": 0.27894543245172776,
+          "allowed": 0.2,
+          "passed": false,
+          "scope": "tools",
+          "ci_low": null,
+          "ci_high": null,
+          "conclusive": true,
+          "denominator": 40
+        }
+      ]
+    }
+  },
+  "budget_results": [
+    {
+      "name": "max_overall_regression_rate",
+      "observed": 0.0,
+      "allowed": 0.02,
+      "passed": true,
+      "scope": "overall",
+      "ci_low": 0.0,
+      "ci_high": 0.07134759913335872,
+      "conclusive": true,
+      "denominator": 50
+    },
+    {
+      "name": "max_critical_regressions",
+      "observed": 0.0,
+      "allowed": 0.0,
+      "passed": true,
+      "scope": "overall",
+      "ci_low": null,
+      "ci_high": null,
+      "conclusive": true,
+      "denominator": 50
+    },
+    {
+      "name": "min_equivalence_rate",
+      "observed": 1.0,
+      "allowed": 0.97,
+      "passed": true,
+      "scope": "overall",
+      "ci_low": 0.9286524008666412,
+      "ci_high": 1.0,
+      "conclusive": true,
+      "denominator": 50
+    },
+    {
+      "name": "max_tool_argument_drift",
+      "observed": 0.0,
+      "allowed": 0.005,
+      "passed": true,
+      "scope": "overall",
+      "ci_low": 0.0,
+      "ci_high": 0.2775327998628892,
+      "conclusive": true,
+      "denominator": 10
+    },
+    {
+      "name": "max_tool_divergence",
+      "observed": 0.0,
+      "allowed": 0.02,
+      "passed": true,
+      "scope": "overall",
+      "ci_low": 0.0,
+      "ci_high": 0.2775327998628892,
+      "conclusive": true,
+      "denominator": 10
+    },
+    {
+      "name": "max_cost_increase",
+      "observed": 0.0,
+      "allowed": 0.0,
+      "passed": true,
+      "scope": "overall",
+      "ci_low": null,
+      "ci_high": null,
+      "conclusive": false,
+      "denominator": 40
+    },
+    {
+      "name": "max_latency_increase",
+      "observed": 0.27894543245172776,
+      "allowed": 0.2,
+      "passed": false,
+      "scope": "overall",
+      "ci_low": null,
+      "ci_high": null,
+      "conclusive": true,
+      "denominator": 40
+    }
+  ],
+  "blocking_regressions": [],
+  "failure_categories": [],
+  "recommendations": [
+    "Do not migrate globally under the configured policy.",
+    "These blocking evaluators scored no comparable pair and did not gate this run: llm_judge.equivalence. On an agent suite this usually means both models answered with tool calls and no prose; treat their silence as unknown, not as equivalence.",
+    "The tool-argument drift budget of 0.5% (max_tool_argument_drift in evalshift.yaml) is below the 10% granularity of 10 tool-argument comparisons \u2014 effective tolerance is zero at this sample size.",
+    "The tool-selection divergence budget of 2% (max_tool_divergence in evalshift.yaml) is below the 10% granularity of 10 tool-selection comparisons \u2014 effective tolerance is zero at this sample size.",
+    "The overall regression rate budget of 2% (max_overall_regression_rate in evalshift.yaml) in the 'text' slice is below the 3.3% granularity of 30 scored comparisons \u2014 effective tolerance is zero at this sample size.",
+    "The tool-argument drift budget of 0.5% (max_tool_argument_drift in evalshift.yaml) in the 'tools' slice is below the 10% granularity of 10 tool-argument comparisons \u2014 effective tolerance is zero at this sample size.",
+    "The tool-selection divergence budget of 2% (max_tool_divergence in evalshift.yaml) in the 'tools' slice is below the 10% granularity of 10 tool-selection comparisons \u2014 effective tolerance is zero at this sample size.",
+    "Pricing unavailable for recorded tokens. The cost change is N/A."
+  ],
+  "reason": "Latency increased by 27.89%, above the 20% limit.",
+  "advisory": null,
+  "advisory_regressions": [],
+  "policy": {
+    "max_overall_regression_rate": 0.02,
+    "max_critical_regressions": 0,
+    "min_equivalence_rate": 0.97,
+    "max_tool_argument_drift": 0.005,
+    "max_tool_divergence": 0.02,
+    "max_invariant_violations": 0,
+    "tool_argument_drift_floor": 0.9,
+    "max_cost_increase": 0.0,
+    "max_latency_increase": 0.2,
+    "fail_on_dropped_params": false,
+    "slices": {}
+  }
+}
