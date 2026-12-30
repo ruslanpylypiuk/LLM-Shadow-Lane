@@ -8,11 +8,12 @@ RELEASE_VERSION ?= 0.0.0-dev
 RELEASE_IMAGE   ?= ghcr.io/ruslanpylypiuk/llm-shadow-lane
 RELEASE_OUTPUT  ?= type=oci,dest=dist/image.oci.tar
 PLATFORMS       ?= linux/amd64,linux/arm64
+GOVULNCHECK_VERSION ?= v1.11.0
 TEST_PG   := shadowlane-testpg
 TEST_DB   := postgres://postgres@127.0.0.1:55432/postgres
 
 .PHONY: build build-linux image test test-db-up test-db-down lint helm-lint check \
-        demo demo-down demo-local demo-cpu chaos bench goldens infra-check dist release-image
+        demo demo-down demo-local demo-cpu chaos bench goldens infra-check dist release-image vuln image-scan
 
 build: ## Build bin/shadowlane for this machine
 	go build -trimpath -ldflags '$(LDFLAGS)' -o bin/shadowlane ./cmd/shadowlane
@@ -58,7 +59,13 @@ helm-lint:
 	helm lint charts/shadowlane -f charts/shadowlane/values-demo.yaml
 	helm template shadowlane charts/shadowlane -f charts/shadowlane/values-demo.yaml >/dev/null
 
-check: lint helm-lint test ## Everything CI runs
+vuln: ## Known vulnerabilities in the Go code that the code can reach
+	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
+
+image-scan: image ## Known vulnerabilities in the image, high and critical fail (needs grype)
+	grype $(IMAGE) --fail-on high
+
+check: lint helm-lint test ## What CI runs on every change, without the builds and the scans
 
 demo: image ## The full pipeline on a dedicated kind cluster
 	IMAGE=$(IMAGE) hack/demo-kind.sh
