@@ -234,6 +234,7 @@ make lint       # golangci-lint v2.16 (install it first)
 make helm-lint  # the chart with the demo values
 make bench      # what the proxy adds to time to first token, with the fault matrix
 make infra-check # terraform fmt and validate, terragrunt hcl validate (install both first)
+make release-image # both binaries, the chart and the multi-arch image, into dist/ (needs a buildx container builder)
 ```
 
 &nbsp;
@@ -275,7 +276,7 @@ The report shows what it does not know. It has a capture funnel by request size 
 - [ ] **An apply on AWS.** A funded sandbox run of the stack, and scoped database roles in place of the master user
 - [x] **JSON Schemas for the config and the run spec.** For editors and CI. A test keeps them in step with the Go types, and `shadowlane validate` still checks the rules that span fields
 - [ ] **Daily table partitions.** Expiry deletes rows through an hourly CronJob today
-- [ ] **Signed image, SBOM, releases**
+- [ ] **Signed image, SBOM, releases.** The release workflow is written: multi-arch image with SBOM and provenance, cosign signatures, the chart as an OCI artifact. CI runs its build half on every pull request. No tag has been pushed, so nothing is published or signed yet
 
 &nbsp;
 
@@ -299,6 +300,7 @@ Shadow Lane does not serve candidate answers, shift traffic or promote anything.
 | [Report schema](schemas/report.v1.schema.json) | `shadowlane.report/v1`, the contract a release gate reads, with a [valid example](schemas/examples/report.valid.json) |
 | [Config schema](schemas/config.v1alpha1.schema.json), [run schema](schemas/run.v1alpha1.schema.json) | Every key of the deployment config and the run spec, with defaults and ranges |
 | [Results](docs/results) | The demo log, the fault-injection log, the three benchmark runs, the reports the demo produced, and the [real-model run](docs/results/cpu) |
+| [Releasing](docs/releasing.md) | What a version tag publishes, how to cut a release and how to verify one |
 | [Run specs](examples/runs) | A shadow run, an A/A run and a replay |
 | [AWS module](infra/modules/shadowlane-aws/README.md), [example stack](infra/live/example/README.md) | What the Terraform module creates, how the database URL reaches the cluster, cost and teardown |
 | [Chart values](charts/shadowlane/values.yaml) | Every Helm value, and [the demo's](charts/shadowlane/values-demo.yaml) |
