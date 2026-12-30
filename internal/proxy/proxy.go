@@ -349,13 +349,13 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	wrapBody()
 	// ReverseProxy aborts the handler with a panic when the copy to the
 	// client fails after headers were sent, so the slot is settled in a defer.
-	defer p.settle(st, s, traceID, at, bucket)
+	defer p.settle(st, s, traceID, r.Header.Get("Traceparent"), at, bucket)
 	p.rp.ServeHTTP(w, r)
 }
 
 // settle detaches the slot from the request and either hands it to the
 // capture pool or returns it.
-func (p *Proxy) settle(st *reqState, s *slot, traceID string, at time.Time, bucket funnel.Bucket) {
+func (p *Proxy) settle(st *reqState, s *slot, traceID, traceparent string, at time.Time, bucket funnel.Bucket) {
 	// Detach first, so a late transport read cannot touch the slot.
 	st.mu.Lock()
 	st.slot = nil
@@ -366,7 +366,7 @@ func (p *Proxy) settle(st *reqState, s *slot, traceID string, at time.Time, buck
 	}
 	s.raw = capture.Raw{
 		TraceID: traceID, At: at, Status: st.status, ContentType: st.ctype, ContentEncoding: st.cenc,
-		Req: s.req, Resp: s.resp, Marks: s.marks, FirstByte: st.firstByte, Total: st.total, Bucket: bucket,
+		Req: s.req, Resp: s.resp, Marks: s.marks, FirstByte: st.firstByte, Total: st.total, Bucket: bucket, TraceParent: traceparent,
 	}
 	st.mu.Unlock()
 	if !ok {

@@ -43,6 +43,7 @@ spec:
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           args: [proxy]
           env: {{- include "shadowlane.env" (dict "secret" $secret) | nindent 12 }}
+            {{- include "shadowlane.tracingEnv" . | nindent 12 }}
           ports:
             - {name: http, containerPort: 8080}
             - {name: admin, containerPort: 9090}

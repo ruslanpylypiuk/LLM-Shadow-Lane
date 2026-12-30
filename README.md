@@ -217,6 +217,8 @@ shadowlane replay -f replay.yaml --plan sha256:...
 
 Run specs are in [examples/runs](examples/runs). The CLI runs anywhere it can reach the database. In the demo it runs inside the worker pod.
 
+Metrics, spans and how to turn tracing on are in [docs/observability.md](docs/observability.md).
+
 Limits to know about: one API (`POST /v1/chat/completions`, one choice, function tools). Requests with images or unknown extension fields are forwarded and not evaluated. Per-run concurrency and rate limits are enforced per worker process, so the chart runs one worker. The candidate is called after the stable response ends, so the two arms do not see the same load.
 
 ## On AWS
@@ -271,7 +273,8 @@ The report shows what it does not know. It has a capture funnel by request size 
 - [x] **Latency on one machine.** Capture adds under 1 ms to p95 time to first token in 9 of 10 repetitions, with everything on one 4-vCPU VM
 - [ ] **Latency across hosts.** The same benchmark with the client, the proxy and the model server on separate machines
 - [ ] **Hands-on comparison** with LiteLLM Lens and EvalShift. So far both were only read about
-- [ ] **OpenTelemetry spans and a Grafana dashboard.** Prometheus metrics are built
+- [x] **OpenTelemetry spans.** Optional, over OTLP. A capture span links to the caller's span, and a worker's spans link to the capture span, so serving traces gain nothing. Tested end to end with a recorder and against a local OTLP receiver. Not yet looked at in a tracing backend
+- [ ] **A Grafana dashboard.** Prometheus metrics are built
 - [x] **Terraform module, Terragrunt stack for AWS, Argo CD application.** A private encrypted RDS PostgreSQL next to an existing EKS cluster, an example stack with VPC and EKS, and an `Application` manifest. Validated in CI. Never planned or applied against an AWS account
 - [ ] **An apply on AWS.** A funded sandbox run of the stack, and scoped database roles in place of the master user
 - [x] **JSON Schemas for the config and the run spec.** For editors and CI. A test keeps them in step with the Go types, and `shadowlane validate` still checks the rules that span fields
@@ -300,13 +303,14 @@ Shadow Lane does not serve candidate answers, shift traffic or promote anything.
 | [Report schema](schemas/report.v1.schema.json) | `shadowlane.report/v1`, the contract a release gate reads, with a [valid example](schemas/examples/report.valid.json) |
 | [Config schema](schemas/config.v1alpha1.schema.json), [run schema](schemas/run.v1alpha1.schema.json) | Every key of the deployment config and the run spec, with defaults and ranges |
 | [Results](docs/results) | The demo log, the fault-injection log, the three benchmark runs, the reports the demo produced, and the [real-model run](docs/results/cpu) |
+| [Observability](docs/observability.md) | The Prometheus metrics, the OpenTelemetry spans and their attributes, and how to turn tracing on |
 | [Releasing](docs/releasing.md) | What a version tag publishes, how to cut a release and how to verify one |
 | [Run specs](examples/runs) | A shadow run, an A/A run and a replay |
 | [AWS module](infra/modules/shadowlane-aws/README.md), [example stack](infra/live/example/README.md) | What the Terraform module creates, how the database URL reaches the cluster, cost and teardown |
 | [Chart values](charts/shadowlane/values.yaml) | Every Helm value, and [the demo's](charts/shadowlane/values-demo.yaml) |
 | [Golden set](internal/eval/golden/v1/README.md) | The labelled pairs the judge is calibrated on, and their review state |
 
-The layout is `cmd/shadowlane` (every role and the CLI), `internal/proxy`, `internal/capture`, `internal/privacy`, `internal/store`, `internal/runner`, `internal/eval`, `internal/plan`, `internal/report`, `internal/fixture`, `migrations` and `charts/shadowlane`.
+The layout is `cmd/shadowlane` (every role and the CLI), `internal/proxy`, `internal/capture`, `internal/privacy`, `internal/store`, `internal/runner`, `internal/eval`, `internal/plan`, `internal/report`, `internal/telemetry`, `internal/fixture`, `migrations` and `charts/shadowlane`.
 
 &nbsp;
 

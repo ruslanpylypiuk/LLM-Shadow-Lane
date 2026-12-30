@@ -23,6 +23,7 @@ import (
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/proxy"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/runner"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/store"
+	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/telemetry"
 )
 
 // admin serves health, readiness and metrics on the internal listener.
@@ -67,6 +68,10 @@ func runProxy(ctx context.Context, args []string) error {
 		return err
 	}
 	log := logger()
+	tracer, stopTracing, err := telemetry.Setup(ctx, "shadowlane-proxy", version)
+	if err != nil {
+		return fmt.Errorf("tracing: %w", err)
+	}
 	counters := &funnel.Counters{}
 	reg := registry()
 	reg.MustRegister(counters)
@@ -85,6 +90,7 @@ func runProxy(ctx context.Context, args []string) error {
 		proc = capture.NewProcessor(capture.Options{
 			Route: cfg.Serving.Route, StableRevision: cfg.Serving.Stable.Revision, PolicyRevision: cfg.Capture.PolicyRevision,
 			Retention: cfg.Capture.Retention.Payloads.D(), Policy: privacy.NewPolicy(cfg.Capture.Mask, cfg.Capture.DropOn),
+			Tracer: tracer,
 		}, st, counters)
 	}
 	p, err := proxy.New(cfg, proc, counters, log)
@@ -132,7 +138,7 @@ func runProxy(ctx context.Context, args []string) error {
 	adm := admin(cfg.Serving.AdminListen, reg, &ready)
 	listen(srv, errs)
 	listen(adm, errs)
-	log.Info("proxy started", "listen", cfg.Serving.Listen, "admin", cfg.Serving.AdminListen, "capture", cfg.Capture.Enabled,
+	log.Info("proxy started", "listen", cfg.Serving.Listen, "admin", cfg.Serving.AdminListen, "capture", cfg.Capture.Enabled, "tracing", tracer != nil,
 		"stable_revision", cfg.Serving.Stable.Revision, "version", version)
 
 	select {
@@ -148,6 +154,7 @@ func runProxy(ctx context.Context, args []string) error {
 	stopPool()
 	<-poolDone
 	snapshot()
+	stopTracing(shut)  //nolint:errcheck
 	adm.Shutdown(shut) //nolint:errcheck
 	log.Info("proxy stopped")
 	return err
@@ -172,18 +179,22 @@ func runWorker(ctx context.Context, args []string) error {
 		return err
 	}
 	log, reg := logger(), registry()
+	tracer, stopTracing, err := telemetry.Setup(ctx, "shadowlane-worker", version)
+	if err != nil {
+		return fmt.Errorf("tracing: %w", err)
+	}
 	host, _ := os.Hostname()
 	w := &runner.Worker{
 		Store: st, Client: client, Policy: privacy.NewPolicy(cfg.Capture.Mask, cfg.Capture.DropOn),
 		Owner: host + "/" + store.NewID()[:8], Lease: cfg.Worker.Lease.D(), Workers: cfg.Worker.Concurrency,
-		Log: log, Metrics: runner.NewMetrics(reg),
+		Log: log, Metrics: runner.NewMetrics(reg), Tracer: tracer,
 	}
 	var ready atomic.Bool
 	ready.Store(true)
 	errs := make(chan error, 1)
 	adm := admin(cfg.Worker.AdminListen, reg, &ready)
 	listen(adm, errs)
-	log.Info("worker started", "owner", w.Owner, "concurrency", w.Workers, "version", version)
+	log.Info("worker started", "owner", w.Owner, "concurrency", w.Workers, "tracing", tracer != nil, "version", version)
 	done := make(chan struct{})
 	wctx, cancel := context.WithCancel(ctx)
 	go func() { w.Run(wctx); close(done) }()
@@ -196,6 +207,7 @@ func runWorker(ctx context.Context, args []string) error {
 	<-done
 	shut, cancelShut := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancelShut()
+	stopTracing(shut)  //nolint:errcheck
 	adm.Shutdown(shut) //nolint:errcheck
 	log.Info("worker stopped")
 	return err

@@ -73,6 +73,18 @@ networkPolicy:
   databaseEgressTo: []
   # Who may scrape the admin port.
   metricsIngressFrom: []
+  # Where the proxy and the worker may send spans: the collector.
+  tracingEgressTo: []
+
+# OpenTelemetry tracing is off until an endpoint is set. Spans carry
+# identifiers, counts and outcomes, never prompt or answer text.
+tracing:
+  # OTLP/HTTP endpoint of a collector, for example
+  # http://otel-collector.observability:4318
+  endpoint: ""
+  # Values of OTEL_TRACES_SAMPLER and OTEL_TRACES_SAMPLER_ARG.
+  sampler: parentbased_always_on
+  samplerArg: ""
 
 serviceMonitor:
   enabled: false

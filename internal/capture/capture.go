@@ -12,10 +12,14 @@ import (
 	"sync"
 	"time"
 
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
+
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/chat"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/funnel"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/privacy"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/store"
+	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/telemetry"
 )
 
 // Raw is what the proxy observed. Its byte slices point into a capture slot
@@ -31,6 +35,8 @@ type Raw struct {
 	FirstByte       time.Duration
 	Total           time.Duration
 	Bucket          funnel.Bucket
+	// TraceParent is the request's traceparent header, if any.
+	TraceParent string
 }
 
 // Sink is the only thing the capture pool can do to the store.
@@ -49,6 +55,8 @@ type Options struct {
 	// BreakerCooldown, so a dead database costs one timeout, not one per capture.
 	BreakerThreshold int
 	BreakerCooldown  time.Duration
+	// Tracer is optional. Without it no spans are made.
+	Tracer trace.Tracer
 }
 
 type Processor struct {
@@ -187,27 +195,35 @@ func (p *Processor) record(err error) {
 // Process builds and stores one capture, counting whatever happens to it.
 func (p *Processor) Process(ctx context.Context, raw *Raw) {
 	t, ev := p.Build(raw)
-	if t == nil {
-		p.counters.Inc(ev, raw.Bucket)
-		return
+	admitted := 0
+	switch {
+	case t == nil:
+	case p.circuitOpen():
+		ev = funnel.CircuitOpen
+	default:
+		sctx, cancel := context.WithTimeout(ctx, p.opts.StoreTimeout)
+		n, err := p.sink.StoreTrace(sctx, t)
+		cancel()
+		p.record(err)
+		ev, admitted = funnel.Stored, n
+		if err != nil {
+			ev = funnel.StoreError
+		}
 	}
-	if p.circuitOpen() {
-		p.counters.Inc(funnel.CircuitOpen, raw.Bucket)
-		return
+	p.counters.Inc(ev, raw.Bucket)
+	if ev == funnel.Stored {
+		if t.Fidelity == "transformed" {
+			p.counters.Inc(funnel.Transformed, raw.Bucket)
+		}
+		if admitted > 0 {
+			p.counters.Inc(funnel.Admitted, raw.Bucket)
+		}
 	}
-	ctx, cancel := context.WithTimeout(ctx, p.opts.StoreTimeout)
-	defer cancel()
-	admitted, err := p.sink.StoreTrace(ctx, t)
-	p.record(err)
-	if err != nil {
-		p.counters.Inc(funnel.StoreError, raw.Bucket)
-		return
-	}
-	p.counters.Inc(funnel.Stored, raw.Bucket)
-	if t.Fidelity == "transformed" {
-		p.counters.Inc(funnel.Transformed, raw.Bucket)
-	}
-	if admitted > 0 {
-		p.counters.Inc(funnel.Admitted, raw.Bucket)
+	if p.opts.Tracer != nil {
+		attrs := []attribute.KeyValue{attribute.String(telemetry.AttrRoute, p.opts.Route), attribute.Int(telemetry.AttrAdmittedRuns, admitted)}
+		if t != nil {
+			attrs = append(attrs, telemetry.Model(t.Model))
+		}
+		telemetry.Capture(ctx, p.opts.Tracer, raw.TraceID, raw.TraceParent, raw.At, ev.String(), attrs...)
 	}
 }
