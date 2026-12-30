@@ -1,0 +1,51 @@
+name: vuln
+# Vulnerability databases change without the code changing, so this also runs
+# on a schedule. A failure on the schedule with no change to main means a new
+# advisory, not a broken commit.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 5 * * 1"
+permissions:
+  contents: read
+concurrency:
+  group: vuln-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      # Reports only what the code can reach, and fails on any finding.
+      - run: make vuln
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Install Grype
+        env:
+          GRYPE_VERSION: 0.124.0
+          GRYPE_SHA256: eac3d7bfde660dcf286c32da3e470e1dd957fe5fe31bf4b32967587b35fb28fe
+        run: |
+          curl -fsSL -o grype.tar.gz "https://github.com/anchore/grype/releases/download/v${GRYPE_VERSION}/grype_${GRYPE_VERSION}_linux_amd64.tar.gz"
+          echo "${GRYPE_SHA256}  grype.tar.gz" | sha256sum --check
+          tar -xzf grype.tar.gz grype
+          sudo install -m 755 grype /usr/local/bin/grype
+      # The base image's packages and the modules in the binary. High and
+      # critical findings fail, with or without a fix.
+      - run: make image-scan

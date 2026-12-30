@@ -239,6 +239,8 @@ make helm-lint  # the chart with the demo values
 make bench      # what the proxy adds to time to first token, with the fault matrix
 make infra-check # terraform fmt and validate, terragrunt hcl validate (install both first)
 make release-image # both binaries, the chart and the multi-arch image, into dist/ (needs a buildx container builder)
+make vuln       # govulncheck: known vulnerabilities the Go code can reach
+make image-scan # Grype on the image: high and critical findings fail (install grype first)
 ```
 
 &nbsp;
@@ -282,6 +284,7 @@ The report shows what it does not know. It has a capture funnel by request size 
 - [ ] **An apply on AWS.** A funded sandbox run of the stack, with the scoped roles' login users created on RDS
 - [x] **JSON Schemas for the config and the run spec.** For editors and CI. A test keeps them in step with the Go types, and `shadowlane validate` still checks the rules that span fields
 - [x] **Daily payload partitions.** Payloads are partitioned by the day they expire, and the hourly cleanup drops a day's partition when the day is over. A payload is unreadable from its expiry and leaves the disk up to 25 hours later. Tested, including the upgrade of a database that holds payloads. Not tried on a large table or under load
+- [x] **Vulnerability scanning.** govulncheck and a Grype scan of the image run on every change and weekly, and the base image is pinned by digest. The first run found one reachable advisory in `golang.org/x/net`, fixed by an upgrade
 - [ ] **Signed image, SBOM, releases.** The release workflow is written: multi-arch image with SBOM and provenance, cosign signatures, the chart as an OCI artifact. CI runs its build half on every pull request. No tag has been pushed, so nothing is published or signed yet
 
 &nbsp;
