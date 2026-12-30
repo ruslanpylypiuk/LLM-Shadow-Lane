@@ -82,7 +82,7 @@ What this run says, and what it does not:
 
 - **It cannot tell the two quantizations apart.** Q4_K_M was judged worse 13 times and better 6 times, which a coin does one time in six. The stable model against itself, with ordinary sampling, was already judged worse 11.7% of the time. That is the noise floor, and it is why an A/A run exists.
 - **The judge is the weak part, and the report says so.** Phi-4-mini agreed with 23 of the 30 draft-labelled pairs and 118 of the 120 seeded ones. On real pairs it reversed its choice in 71 of 129 comparisons when the two answers swapped places. Those pairs are counted as unresolved, not guessed, so coverage is 61% and the sensitivity range for the Q4_K_M rate runs from 13.7% to 52.6%.
-- **The advisory verdict was `fail`, and that verdict is too blunt here.** It compares the regression rate with a fixed 5% limit, and the stable model would fail that limit against itself. The verdict does not subtract the noise floor. A warning for exactly this case was added after the run. Whether the verdict itself should be measured against the floor is an open design question.
+- **The advisory verdict was `fail`, and that verdict was too blunt.** It compared the regression rate with a fixed 5% limit, and the stable model would fail that limit against itself. Since the run, a policy can set `relativeToNoiseFloor`, and the limit then applies to the difference between the two rates. For this run's counts that difference is 10.7 points with a 95% interval from -3.0 to +24.3, and the verdict is `inconclusive`. The recorded report predates the option and still says `fail`.
 - **Some individual finds are real.** For "4 December 2027 at 4:15 pm" the Q4_K_M model wrote the date `4152-12-20` and the time `41:15`, which pass the request's own pattern check. It answered one ticket request in prose where Q8_0 called the tool, and booked 30 minutes for "a quarter of an hour". The Q8_0 model has failures of its own, and both models get most of the arithmetic wrong.
 - **The latency figures in this report mean nothing.** Three model servers shared four vCPUs with unrelated work, and the whole run took 3 hours 48 minutes.
 
@@ -118,7 +118,7 @@ What the tests and the demo found on the way:
 - **Two open runs deadlocked the capture path.** One `UPDATE` admitted a capture to every matching run, locking run rows in scan order, which differs between concurrent transactions. The local demo, which opens an A/A run next to the candidate run, lost a third of its captures. The capture function now locks runs one at a time in ID order, and `TestTwoOpenRunsUnderConcurrentCaptureAndWork` covers it.
 - **The worker read a run's cached spec without its lock**, and several workers could exceed a run's concurrency limit on its first members. Both were found by the race detector in the end-to-end test.
 - **A small judge does not stop at the closing brace.** Phi-4-mini followed its JSON verdict with a stray `}` or a sentence, and the strict parser rightly called every such reply invalid. A run can now ask the judge server for structured output (`spec.judge.structuredOutput`), which constrains the reply to the verdict schema.
-- **A verdict can fail a candidate for the pipeline's own noise.** Found by the real-model run, as described above.
+- **A verdict can fail a candidate for the pipeline's own noise.** Found by the real-model run. The report now warns when the A/A rate is at or above a fixed limit, and `advisoryPolicy.relativeToNoiseFloor` measures the candidate against the A/A run.
 
 &nbsp;
 
@@ -265,7 +265,8 @@ The report shows what it does not know. It has a capture funnel by request size 
 - [x] **Helm chart and kind demo.** NetworkPolicies, fault-injection script. The NetworkPolicy block was observed in the demo
 - [ ] **Golden set review.** The calibration set has 30 hand-written pairs with draft labels that no person has reviewed, and 120 generated pairs. Reports flag this
 - [x] **Real models.** `make demo-cpu`: two quantizations of Qwen2.5-1.5B and a Phi-4-mini judge on llama.cpp, with pinned weights and a calibration step. One run, and its result is that the judge is too weak to separate them
-- [ ] **A real comparison that supports a decision.** A stronger judge, several hundred requests, and a verdict that is read against the noise floor
+- [x] **A verdict measured against the noise floor.** `advisoryPolicy.relativeToNoiseFloor` applies the limit to the difference between the run's rate and the A/A rate, with Newcombe's interval. The two runs share requests and are treated as independent samples, which usually widens the interval
+- [ ] **A real comparison that supports a decision.** A stronger judge and several hundred requests
 - [x] **Latency on one machine.** Capture adds under 1 ms to p95 time to first token in 9 of 10 repetitions, with everything on one 4-vCPU VM
 - [ ] **Latency across hosts.** The same benchmark with the client, the proxy and the model server on separate machines
 - [ ] **Hands-on comparison** with LiteLLM Lens and EvalShift. So far both were only read about

@@ -111,7 +111,10 @@ type Prices struct {
 }
 
 type AdvisoryPolicy struct {
-	MaxRegressionRate    float64  `yaml:"maxRegressionRate" json:"maxRegressionRate"`
+	MaxRegressionRate float64 `yaml:"maxRegressionRate" json:"maxRegressionRate"`
+	// RelativeToNoiseFloor makes MaxRegressionRate a limit on how far the
+	// regression rate may exceed the A/A run's rate, not on the rate itself.
+	RelativeToNoiseFloor bool     `yaml:"relativeToNoiseFloor" json:"relativeToNoiseFloor,omitempty"`
 	Confidence           float64  `yaml:"confidence" json:"confidence"`
 	MinCoverage          float64  `yaml:"minCoverage" json:"minCoverage"`
 	MinJudgeAgreement    float64  `yaml:"minJudgeAgreement" json:"minJudgeAgreement"`
@@ -233,6 +236,9 @@ func (r *Run) Validate() error {
 		}
 		if p.Confidence != 0.90 && p.Confidence != 0.95 && p.Confidence != 0.99 {
 			add("spec.advisoryPolicy.confidence must be 0.90, 0.95 or 0.99")
+		}
+		if p.RelativeToNoiseFloor && s.NoiseFloorRun == "" {
+			add("spec.advisoryPolicy.relativeToNoiseFloor needs spec.noiseFloorRun")
 		}
 		if p.MinCoverage < 0 || p.MinCoverage > 1 || p.MinJudgeAgreement < 0 || p.MinJudgeAgreement > 1 {
 			add("spec.advisoryPolicy: minCoverage and minJudgeAgreement must be between 0 and 1")

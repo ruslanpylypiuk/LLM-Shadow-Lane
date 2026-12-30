@@ -293,7 +293,13 @@
             "maxRegressionRate": {
               "type": "number",
               "exclusiveMinimum": 0,
-              "exclusiveMaximum": 1
+              "exclusiveMaximum": 1,
+              "description": "The highest acceptable regression rate. With relativeToNoiseFloor, the highest acceptable excess over the A/A run's rate."
+            },
+            "relativeToNoiseFloor": {
+              "type": "boolean",
+              "default": false,
+              "description": "Measure the regression rate against the A/A run named in noiseFloorRun. The verdict then uses the interval of the difference of the two rates."
             },
             "confidence": {
               "enum": [

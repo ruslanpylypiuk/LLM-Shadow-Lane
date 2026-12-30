@@ -53,6 +53,17 @@ func TestAgainstSciPy(t *testing.T) {
 	}
 }
 
+// The reference case is from Newcombe (1998), method 10: 56/70 against 48/80.
+func TestDiffInterval(t *testing.T) {
+	d, lo, hi, ok := DiffInterval(56, 70, 48, 80, 0.95)
+	if !ok || math.Abs(d-0.2) > 1e-9 || math.Abs(lo-0.0524) > 5e-5 || math.Abs(hi-0.3339) > 5e-5 {
+		t.Fatalf("DiffInterval = %v [%v, %v] %v, want 0.2 [0.0524, 0.3339]", d, lo, hi, ok)
+	}
+	if _, _, _, ok := DiffInterval(1, 10, 0, 0, 0.95); ok {
+		t.Fatal("an empty sample has no interval")
+	}
+}
+
 func TestWilsonUndefined(t *testing.T) {
 	if _, _, ok := Wilson(0, 0, 0.95); ok {
 		t.Fatal("no trials, no interval")

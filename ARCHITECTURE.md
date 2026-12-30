@@ -335,6 +335,8 @@ shadowlane reports evidence; a release decision belongs to the gate or the perso
 - `fail`: the interval's lower bound is above the limit, or a limit is clearly broken;
 - `inconclusive`: anything else, with the additional samples needed.
 
+With `relativeToNoiseFloor: true` the limit applies to the regression rate minus the rate of the A/A run named in `noiseFloorRun`, and the interval is Newcombe's for the difference of two rates. This option was added after the first run on real models, where the stable model failed a fixed 5% limit against itself.
+
 The verdict is labelled advisory and names the policy it used. A gate can ignore it and apply its own.
 
 ### 9.5 Budget

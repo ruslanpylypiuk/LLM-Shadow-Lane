@@ -190,6 +190,50 @@ func TestAdvisory(t *testing.T) {
 			t.Errorf("noise floor %d/%d: warning present = %t, want %t", r.Evidence.NoiseFloor.Numerator, r.Evidence.NoiseFloor.Denominator, got, want)
 		}
 	}
+	// With relativeToNoiseFloor the limit applies to the excess over the A/A
+	// rate. The first case has the counts of the recorded CPU run.
+	for _, tc := range []struct {
+		name                              string
+		reg, imp, ties, nReg, nImp, nTies int
+		noNoise, unsealedNoise            bool
+		status                            string
+	}{
+		{"excess interval straddles the limit", 13, 6, 39, 7, 8, 45, false, false, "inconclusive"},
+		{"excess clearly above the limit", 40, 0, 60, 5, 0, 95, false, false, "fail"},
+		{"excess within the limit", 3, 0, 297, 3, 0, 297, false, false, "pass"},
+		{"noise floor not measured", 3, 0, 297, 0, 0, 0, true, false, "inconclusive"},
+		{"noise-floor run not sealed", 3, 0, 297, 3, 0, 297, false, true, "inconclusive"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			in := input(t, 0.05, tc.reg, tc.imp, tc.ties, 0)
+			var s config.Run
+			if err := json.Unmarshal(in.Run.Spec, &s); err != nil {
+				t.Fatal(err)
+			}
+			s.Spec.NoiseFloorRun, s.Spec.AdvisoryPolicy.RelativeToNoiseFloor = "aa", true
+			in.Run.Spec, _ = json.Marshal(s)
+			if !tc.noNoise {
+				noise := *in.Run
+				noise.Name = "aa"
+				if tc.unsealedNoise {
+					noise.Status = "closed"
+				}
+				in.Noise, in.NoiseMembers = &noise, input(t, 0.05, tc.nReg, tc.nImp, tc.nTies, 0).Members
+			}
+			r, err := Compute(in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if r.Advisory.Status != tc.status {
+				t.Fatalf("advisory = %+v", r.Advisory)
+			}
+			for _, w := range r.Validity.Warnings {
+				if strings.Contains(w, "noise floor (") {
+					t.Errorf("a relative limit needs no warning about the fixed one: %s", w)
+				}
+			}
+		})
+	}
 	// A latency limit that is clearly broken fails even with no regressions.
 	in := input(t, 0.05, 0, 0, 300, 0)
 	for i := range in.Members {

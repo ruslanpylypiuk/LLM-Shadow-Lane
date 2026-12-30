@@ -42,6 +42,20 @@ func Wilson(k, n int, confidence float64) (lo, hi float64, ok bool) {
 	return math.Max(0, lo), math.Min(1, hi), true
 }
 
+// DiffInterval returns the difference of two rates, k1/n1 - k2/n2, with
+// Newcombe's interval built from the two Wilson intervals. It treats the two
+// samples as independent. ok is false when either sample is empty.
+func DiffInterval(k1, n1, k2, n2 int, confidence float64) (d, lo, hi float64, ok bool) {
+	l1, u1, ok1 := Wilson(k1, n1, confidence)
+	l2, u2, ok2 := Wilson(k2, n2, confidence)
+	if !ok1 || !ok2 {
+		return 0, 0, 0, false
+	}
+	p1, p2 := float64(k1)/float64(n1), float64(k2)/float64(n2)
+	d = p1 - p2
+	return d, d - math.Hypot(p1-l1, u2-p2), d + math.Hypot(u1-p1, p2-l2), true
+}
+
 func logChoose(n, k int) float64 {
 	a, _ := math.Lgamma(float64(n + 1))
 	b, _ := math.Lgamma(float64(k + 1))
