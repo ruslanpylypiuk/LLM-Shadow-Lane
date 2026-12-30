@@ -27,6 +27,9 @@ spec:
     {{- with .Values.networkPolicy.proxyEgressTo }}
     - to: {{- toYaml . | nindent 8 }}
     {{- end }}
+    {{- with .Values.networkPolicy.tracingEgressTo }}
+    - to: {{- toYaml . | nindent 8 }}
+    {{- end }}
     {{- with .Values.networkPolicy.databaseEgressTo }}
     - to: {{- toYaml . | nindent 8 }}
       ports:
@@ -57,6 +60,9 @@ spec:
   egress:
     {{- include "shadowlane.dnsEgress" . | nindent 4 }}
     {{- with .Values.networkPolicy.workerEgressTo }}
+    - to: {{- toYaml . | nindent 8 }}
+    {{- end }}
+    {{- with .Values.networkPolicy.tracingEgressTo }}
     - to: {{- toYaml . | nindent 8 }}
     {{- end }}
     {{- with .Values.networkPolicy.databaseEgressTo }}

@@ -24,6 +24,9 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/prometheus/client_golang/prometheus"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/capture"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/chat"
@@ -37,6 +40,7 @@ import (
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/report"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/runner"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/store"
+	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/telemetry"
 )
 
 const corpusSeed = 20261229
@@ -95,6 +99,8 @@ type world struct {
 	cases    []fixture.Case
 	bootID   string
 	started  time.Time
+	spans    *tracetest.SpanRecorder
+	tracer   trace.Tracer
 	// fixedPeak is the most requests the "fixed" endpoint served at once.
 	fixedPeak atomic.Int64
 }
@@ -126,7 +132,8 @@ func serve(t *testing.T, h http.Handler) string {
 func newWorld(t *testing.T, faults map[string]fixture.Fault) *world {
 	t.Helper()
 	w := &world{t: t, st: newStore(t), counters: &funnel.Counters{}, cases: fixture.Corpus(corpusSeed, 40),
-		bootID: store.NewID(), started: time.Now()}
+		bootID: store.NewID(), started: time.Now(), spans: tracetest.NewSpanRecorder()}
+	w.tracer = telemetry.Tracer(telemetry.NewProvider(sdktrace.WithSpanProcessor(w.spans)), "test")
 	w.tripwire = fixture.NewServer(fixture.Options{Profile: "tripwire"})
 	tripURL := serve(t, w.tripwire)
 	w.stable = fixture.NewServer(fixture.Options{Profile: "model", Cases: w.cases, TokenInterval: time.Millisecond})
@@ -151,6 +158,7 @@ endpoints:
 	proc := capture.NewProcessor(capture.Options{
 		Route: cfg.Serving.Route, StableRevision: cfg.Serving.Stable.Revision, PolicyRevision: cfg.Capture.PolicyRevision,
 		Retention: cfg.Capture.Retention.Payloads.D(), Policy: privacy.NewPolicy(cfg.Capture.Mask, cfg.Capture.DropOn),
+		Tracer: w.tracer,
 	}, w.st, w.counters)
 	p, err := proxy.New(cfg, proc, w.counters, quiet)
 	if err != nil {
@@ -182,7 +190,10 @@ func (w *world) snapshot() {
 func (w *world) send() {
 	w.t.Helper()
 	for _, c := range w.cases {
-		resp, err := http.Post(w.proxy.URL+"/v1/chat/completions", "application/json", bytes.NewReader(chat.Marshal(c.Request)))
+		req, _ := http.NewRequest(http.MethodPost, w.proxy.URL+"/v1/chat/completions", bytes.NewReader(chat.Marshal(c.Request)))
+		req.Header.Set("Content-Type", "application/json")
+		req.Header.Set("traceparent", callerTrace)
+		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			w.t.Fatal(err)
 		}
@@ -207,6 +218,65 @@ func (w *world) send() {
 	}
 }
 
+// callerTrace is the traceparent every test client sends.
+const callerTrace = "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"
+
+// checkSpans verifies the trace of a finished shadow run: one capture span
+// per stored trace linked to the caller, member spans linked to capture
+// spans, call spans under members, and no prompt text anywhere.
+func (w *world) checkSpans(stored, finished int) {
+	w.t.Helper()
+	captures, members, calls := map[trace.SpanID]bool{}, map[trace.SpanID]bool{}, map[string]int{}
+	outcomes := 0
+	ended := w.spans.Ended()
+	for _, s := range ended {
+		switch {
+		case s.Name() == telemetry.SpanCapture:
+			if l := s.Links(); len(l) != 1 || l[0].SpanContext.TraceID().String() != callerTrace[3:35] || s.Parent().IsValid() {
+				w.t.Fatalf("capture span: links %+v, parent %v", l, s.Parent())
+			}
+			captures[s.SpanContext().SpanID()] = true
+		case s.Name() == telemetry.SpanMember:
+			members[s.SpanContext().SpanID()] = true
+		}
+	}
+	for _, s := range ended {
+		for _, kv := range s.Attributes() {
+			key, val := string(kv.Key), kv.Value.String()
+			if !strings.HasPrefix(key, "shadowlane.") && !strings.HasPrefix(key, "gen_ai.") && key != "error.type" {
+				w.t.Fatalf("span %q has an attribute outside the allow-list: %s", s.Name(), key)
+			}
+			if len(val) > 64 {
+				w.t.Fatalf("span %q: attribute %s is %d bytes long", s.Name(), key, len(val))
+			}
+			for _, c := range w.cases {
+				for _, m := range c.Request.Messages {
+					if text := strings.Trim(string(chat.Marshal(m.Content)), `"`); len(text) >= 12 && strings.Contains(val, text) {
+						w.t.Fatalf("span %q: attribute %s carries prompt text", s.Name(), key)
+					}
+				}
+			}
+			if key == telemetry.AttrOutcome {
+				outcomes++
+			}
+			if key == telemetry.AttrRole {
+				calls[val]++
+				if !members[s.Parent().SpanID()] {
+					w.t.Fatalf("call span %q is not the child of a member span", s.Name())
+				}
+			}
+		}
+		if s.Name() == telemetry.SpanMember {
+			if l := s.Links(); len(l) != 1 || !captures[l[0].SpanContext.SpanID()] {
+				w.t.Fatalf("member span does not link to a capture span: %+v", l)
+			}
+		}
+	}
+	if len(captures) != stored || outcomes != finished || calls["candidate"] == 0 || calls["judge"] == 0 {
+		w.t.Fatalf("%d capture spans (want %d), %d member outcomes (want %d), calls %v", len(captures), stored, outcomes, finished, calls)
+	}
+}
+
 func wait(t *testing.T, what string, cond func() bool) {
 	t.Helper()
 	deadline := time.Now().Add(60 * time.Second)
@@ -226,7 +296,7 @@ func (w *world) work(name string) {
 		w.t.Fatal(err)
 	}
 	wk := &runner.Worker{Store: w.st, Client: client, Policy: privacy.NewPolicy(w.cfg.Capture.Mask, w.cfg.Capture.DropOn),
-		Owner: "test", Lease: time.Minute, Workers: 4, Log: quiet, Metrics: runner.NewMetrics(prometheus.NewRegistry())}
+		Owner: "test", Lease: time.Minute, Workers: 4, Log: quiet, Metrics: runner.NewMetrics(prometheus.NewRegistry()), Tracer: w.tracer}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { wk.Run(ctx); close(done) }()
@@ -314,6 +384,7 @@ func TestShadowThenReplay(t *testing.T) {
 		t.Fatalf("admitted %d members, want 36", got.Admitted)
 	}
 	w.work("shadow-1")
+	w.checkSpans(40, 36)
 
 	if n := w.tripwire.TripwireHits(); n != 0 {
 		t.Fatalf("the tripwire was requested %d times: a tool call was executed", n)

@@ -38,6 +38,19 @@ app.kubernetes.io/instance: {{ .Release.Name }}
       key: url
 {{- end -}}
 
+{{- define "shadowlane.tracingEnv" -}}
+{{- with .Values.tracing.endpoint }}
+- name: OTEL_EXPORTER_OTLP_ENDPOINT
+  value: {{ . | quote }}
+- name: OTEL_TRACES_SAMPLER
+  value: {{ $.Values.tracing.sampler | quote }}
+{{- with $.Values.tracing.samplerArg }}
+- name: OTEL_TRACES_SAMPLER_ARG
+  value: {{ . | quote }}
+{{- end }}
+{{- end }}
+{{- end -}}
+
 {{- define "shadowlane.dnsEgress" -}}
 - to:
     - namespaceSelector:

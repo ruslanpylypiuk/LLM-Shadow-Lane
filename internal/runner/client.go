@@ -18,6 +18,7 @@ import (
 
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/chat"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/config"
+	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/telemetry"
 )
 
 // maxResponseBytes bounds what the worker reads from a model server.
@@ -95,6 +96,7 @@ func (c *Client) Chat(ctx context.Context, alias string, req *chat.Request) Resu
 		return Result{ErrClass: "transport"}
 	}
 	hreq.Header.Set("Content-Type", "application/json")
+	telemetry.Inject(ctx, hreq.Header.Set)
 	if ep.token != "" {
 		hreq.Header.Set("Authorization", "Bearer "+ep.token)
 	}

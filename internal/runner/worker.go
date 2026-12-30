@@ -10,12 +10,15 @@ import (
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/chat"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/config"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/eval"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/privacy"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/store"
+	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/telemetry"
 )
 
 // Metrics has bounded labels only: no run IDs, no trace IDs.
@@ -51,6 +54,8 @@ type Worker struct {
 	Workers int
 	Log     *slog.Logger
 	Metrics *Metrics
+	// Tracer is optional. Without it no spans are made.
+	Tracer trace.Tracer
 
 	mu   sync.Mutex
 	runs map[string]*runState
@@ -216,7 +221,13 @@ func (w *Worker) handle(ctx context.Context, l *store.Lease) error {
 		rs.inflight--
 		w.mu.Unlock()
 	}()
-	return w.process(ctx, l, rs, m, spec.Spec)
+	ctx, span := telemetry.StartMember(ctx, w.Tracer, m.Run.ID, m.Run.Name, m.Trace.ID)
+	defer span.End()
+	err = w.process(ctx, l, rs, m, spec.Spec)
+	if err != nil {
+		span.SetStatus(codes.Error, "not finished")
+	}
+	return err
 }
 
 // durably retries a store write that records a call already made. Losing it
@@ -252,7 +263,16 @@ func (w *Worker) finish(ctx context.Context, l *store.Lease, v store.Verdict) er
 		return err
 	}
 	w.Metrics.Outcomes.WithLabelValues(v.Outcome, v.Reason).Inc()
+	telemetry.Outcome(ctx, v.Outcome, v.Reason)
 	return nil
+}
+
+func endCall(span trace.Span, res Result) {
+	var in, out *int
+	if res.Usage != nil {
+		in, out = &res.Usage.PromptTokens, &res.Usage.CompletionTokens
+	}
+	telemetry.EndCall(span, res.ErrClass, in, out)
 }
 
 func notRun(reason string) store.Verdict {
@@ -323,7 +343,9 @@ func (w *Worker) process(ctx context.Context, l *store.Lease, rs *runState, m *s
 			return err
 		}
 		queue := time.Since(m.AdmittedAt)
-		res := w.Client.Chat(ctx, spec.Candidate.Endpoint, creq)
+		cctx, span := telemetry.StartCall(ctx, "candidate", creq.Model)
+		res := w.Client.Chat(cctx, spec.Candidate.Endpoint, creq)
+		endCall(span, res)
 		w.Metrics.Queue.Observe(queue.Seconds())
 		ans := &store.Answer{Status: "ok", ErrorClass: res.ErrClass, HTTPStatus: res.HTTPStatus, QueueMs: ms(queue)}
 		st := store.Settlement{Kind: store.KindCandidate, Status: store.AttemptOK, Actual: cost(spec.Prices.Candidate, res), ErrorClass: res.ErrClass, Answer: ans}
@@ -420,7 +442,9 @@ func (w *Worker) process(ctx context.Context, l *store.Lease, rs *runState, m *s
 			}
 			return err
 		}
-		res := w.Client.Chat(ctx, j.Endpoint, jreq)
+		cctx, span := telemetry.StartCall(ctx, "judge", jreq.Model)
+		res := w.Client.Chat(cctx, j.Endpoint, jreq)
+		endCall(span, res)
 		st := store.Settlement{Kind: o.kind, Status: store.AttemptOK, Actual: cost(spec.Prices.Judge, res), ErrorClass: res.ErrClass}
 		if res.OK() {
 			*o.out = eval.ParseJudge(res.Answer.Content, o.stableIsA)
