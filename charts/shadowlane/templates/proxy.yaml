@@ -1,5 +1,5 @@
 {{- $name := include "shadowlane.name" . -}}
-{{- $secret := .Values.database.proxyExistingSecret | default (include "shadowlane.databaseSecret" .) -}}
+{{- $secret := include "shadowlane.roleDatabaseSecret" (dict "root" . "role" "proxy" "own" .Values.database.proxyExistingSecret) -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:

@@ -73,6 +73,17 @@ func runMigrate(ctx context.Context, args []string) error {
 		applied, err := st.Migrate(ctx)
 		if err == nil {
 			fmt.Printf("schema up to date (%d applied now)\n", len(applied))
+			roles, err := st.Roles(ctx)
+			if err != nil {
+				return err
+			}
+			if len(roles) == 0 {
+				fmt.Println("scoped roles: none exist, and this user may not create them")
+			} else if len(roles) < 3 {
+				fmt.Printf("scoped roles: only %s exist, and this user may not create the rest\n", strings.Join(roles, ", "))
+			} else {
+				fmt.Println("scoped roles: rights reset for", strings.Join(roles, ", "))
+			}
 			return nil
 		}
 		if time.Now().After(deadline) || ctx.Err() != nil {

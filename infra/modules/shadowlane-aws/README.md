@@ -53,7 +53,7 @@ spec:
 
 ## What is missing
 
-- **Scoped database roles.** shadowlane v0.1 connects as the master user. The plan has a migration job that creates a capture-only role for the proxy and a worker role, with the master secret used only by that job. It is not built.
+- **Login users for the scoped roles.** `shadowlane migrate` creates a capture role for the proxy and a worker role ([docs/database-roles.md](../../../docs/database-roles.md)), and the chart can give each pod its own Secret. This module still produces one credential, the master user's. Creating the two login users on RDS and storing their passwords in Secrets Manager is not built, so a deployment from this module alone connects every pod as the master user.
 - **A NetworkPolicy path to RDS.** The chart denies egress by default. List the database subnets under `networkPolicy.databaseEgressTo` as an `ipBlock`.
 
 ## Cost and teardown

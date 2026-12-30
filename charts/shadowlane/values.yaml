@@ -19,11 +19,15 @@ config:
   endpoints: {}        # aliases for candidate and judge servers
 
 database:
-  # Name of a Secret with key `url` holding the PostgreSQL URL. Required
-  # unless demo.enabled is set.
+  # Name of a Secret with key `url` holding the PostgreSQL URL of the user
+  # that owns the schema. Required unless demo.enabled is set. The migration
+  # and cleanup jobs use it, and so does every pod without its own Secret.
   existingSecret: ""
-  # Optional separate Secret for the proxy, for the capture-only role.
+  # Optional Secrets, same shape, for users that are members of the scoped
+  # roles shadowlane_capture and shadowlane_worker (docs/database-roles.md).
+  # With both set, no long-running pod holds the owner's credentials.
   proxyExistingSecret: ""
+  workerExistingSecret: ""
 
 proxy:
   replicas: 2

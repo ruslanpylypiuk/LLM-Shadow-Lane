@@ -61,7 +61,8 @@ func NewID() string {
 }
 
 // Migrate applies embedded migrations in order, one transaction each, under
-// an advisory lock so concurrent migrators do not race.
+// an advisory lock so concurrent migrators do not race. It then resets the
+// scoped roles' rights, whether or not anything was applied.
 func (s *Store) Migrate(ctx context.Context) (applied []string, err error) {
 	conn, err := s.pool.Acquire(ctx)
 	if err != nil {
@@ -113,7 +114,18 @@ func (s *Store) Migrate(ctx context.Context) (applied []string, err error) {
 		}
 		applied = append(applied, name)
 	}
+	if _, err := conn.Exec(ctx, `SELECT shadowlane_grant_roles()`); err != nil {
+		return applied, fmt.Errorf("scoped roles: %w", err)
+	}
 	return applied, nil
+}
+
+// Roles lists the scoped roles that exist on the server.
+func (s *Store) Roles(ctx context.Context) ([]string, error) {
+	var roles []string
+	err := s.pool.QueryRow(ctx, `SELECT coalesce(array_agg(rolname::text ORDER BY rolname), '{}') FROM pg_roles
+		WHERE rolname IN ('shadowlane_capture', 'shadowlane_worker', 'shadowlane_report')`).Scan(&roles)
+	return roles, err
 }
 
 // StoreTrace writes a capture and admits it to matching open shadow runs in

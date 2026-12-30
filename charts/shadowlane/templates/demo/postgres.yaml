@@ -14,6 +14,32 @@ metadata:
 stringData:
   password: {{ $password | quote }}
   url: {{ printf "postgres://postgres:%s@%s-postgres:5432/shadowlane" $password $name | quote }}
+{{- /* The proxy and the worker log in as members of the scoped roles. */}}
+{{- range $user, $role := dict "proxy" "capture" "worker" "worker" }}
+{{- $userPassword := printf "%s/%s" $password $user | sha256sum | trunc 24 }}
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $secretName }}-{{ $user }}
+  labels: {{- include "shadowlane.labels" $ | nindent 4 }}
+stringData:
+  url: {{ printf "postgres://demo_%s:%s@%s-postgres:5432/shadowlane" $user $userPassword $name | quote }}
+{{- end }}
+---
+# Runs once, when the empty data directory is initialized.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ $secretName }}-init
+  labels: {{- include "shadowlane.labels" . | nindent 4 }}
+stringData:
+  roles.sql: |
+    CREATE ROLE shadowlane_capture NOLOGIN;
+    CREATE ROLE shadowlane_worker NOLOGIN;
+    {{- range $user, $role := dict "proxy" "capture" "worker" "worker" }}
+    CREATE ROLE demo_{{ $user }} LOGIN PASSWORD '{{ printf "%s/%s" $password $user | sha256sum | trunc 24 }}' IN ROLE shadowlane_{{ $role }};
+    {{- end }}
 ---
 # Disposable: emptyDir storage. Deleting the pod deletes every trace.
 apiVersion: apps/v1
@@ -57,9 +83,12 @@ spec:
             limits: {memory: 512Mi}
           volumeMounts:
             - {name: data, mountPath: /var/lib/postgresql/data}
+            - {name: init, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
       volumes:
         - name: data
           emptyDir: {}
+        - name: init
+          secret: {secretName: {{ $secretName }}-init}
 ---
 apiVersion: v1
 kind: Service

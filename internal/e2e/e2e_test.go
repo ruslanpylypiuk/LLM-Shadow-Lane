@@ -47,8 +47,9 @@ const corpusSeed = 20261229
 
 var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))
 
-// newStore creates a throwaway database, migrates it and drops it afterwards.
-func newStore(t *testing.T) *store.Store {
+// newDB creates a throwaway database, migrates it and drops it afterwards. It
+// returns the owner's store and the database URL.
+func newDB(t *testing.T) (*store.Store, *url.URL) {
 	t.Helper()
 	admin := os.Getenv("SHADOWLANE_TEST_DATABASE_URL")
 	if admin == "" {
@@ -85,12 +86,62 @@ func newStore(t *testing.T) *store.Store {
 		defer conn.Close(ctx)
 		conn.Exec(ctx, "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)") //nolint:errcheck
 	})
+	return st, u
+}
+
+func newStore(t *testing.T) *store.Store {
+	t.Helper()
+	st, _ := newDB(t)
+	return st
+}
+
+// scopedURL creates a login user whose only rights are those of one scoped
+// role, and returns the URL that connects as it.
+func scopedURL(t *testing.T, db *url.URL, role string) string {
+	t.Helper()
+	ctx := context.Background()
+	user := "sl_" + role + "_" + strings.ReplaceAll(store.NewID(), "-", "")[:12]
+	conn, err := pgx.Connect(ctx, db.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close(ctx)
+	if _, err := conn.Exec(ctx, "CREATE ROLE "+user+" LOGIN PASSWORD 'test' IN ROLE shadowlane_"+role); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		conn, err := pgx.Connect(ctx, os.Getenv("SHADOWLANE_TEST_DATABASE_URL"))
+		if err != nil {
+			return
+		}
+		defer conn.Close(ctx)
+		conn.Exec(ctx, "DROP ROLE IF EXISTS "+user) //nolint:errcheck
+	})
+	u := *db
+	u.User = url.UserPassword(user, "test")
+	return u.String()
+}
+
+func scoped(t *testing.T, db *url.URL, role string) *store.Store {
+	t.Helper()
+	st, err := store.Open(context.Background(), scopedURL(t, db, role), store.Options{MaxConns: 8})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Registered after the database's own cleanup, so it runs before it.
+	t.Cleanup(st.Close)
 	return st
 }
 
 type world struct {
-	t        *testing.T
+	t *testing.T
+	// st connects as the database owner, for what an operator does: creating
+	// and closing runs, planning replays. The proxy, the worker and the
+	// reports use the scoped roles, as a deployment should.
 	st       *store.Store
+	capture  *store.Store
+	worker   *store.Store
+	reader   *store.Store
 	cfg      *config.Config
 	counters *funnel.Counters
 	proxy    *httptest.Server
@@ -131,8 +182,10 @@ func serve(t *testing.T, h http.Handler) string {
 
 func newWorld(t *testing.T, faults map[string]fixture.Fault) *world {
 	t.Helper()
-	w := &world{t: t, st: newStore(t), counters: &funnel.Counters{}, cases: fixture.Corpus(corpusSeed, 40),
+	st, db := newDB(t)
+	w := &world{t: t, st: st, counters: &funnel.Counters{}, cases: fixture.Corpus(corpusSeed, 40),
 		bootID: store.NewID(), started: time.Now(), spans: tracetest.NewSpanRecorder()}
+	w.capture, w.worker, w.reader = scoped(t, db, "capture"), scoped(t, db, "worker"), scoped(t, db, "report")
 	w.tracer = telemetry.Tracer(telemetry.NewProvider(sdktrace.WithSpanProcessor(w.spans)), "test")
 	w.tripwire = fixture.NewServer(fixture.Options{Profile: "tripwire"})
 	tripURL := serve(t, w.tripwire)
@@ -159,7 +212,7 @@ endpoints:
 		Route: cfg.Serving.Route, StableRevision: cfg.Serving.Stable.Revision, PolicyRevision: cfg.Capture.PolicyRevision,
 		Retention: cfg.Capture.Retention.Payloads.D(), Policy: privacy.NewPolicy(cfg.Capture.Mask, cfg.Capture.DropOn),
 		Tracer: w.tracer,
-	}, w.st, w.counters)
+	}, w.capture, w.counters)
 	p, err := proxy.New(cfg, proc, w.counters, quiet)
 	if err != nil {
 		t.Fatal(err)
@@ -180,7 +233,7 @@ endpoints:
 func (w *world) snapshot() {
 	w.t.Helper()
 	b, _ := json.Marshal(w.counters.Snapshot())
-	if err := w.st.StoreSnapshot(context.Background(), w.bootID, w.started, b); err != nil {
+	if err := w.capture.StoreSnapshot(context.Background(), w.bootID, w.started, b); err != nil {
 		w.t.Fatal(err)
 	}
 }
@@ -295,7 +348,7 @@ func (w *world) work(name string) {
 	if err != nil {
 		w.t.Fatal(err)
 	}
-	wk := &runner.Worker{Store: w.st, Client: client, Policy: privacy.NewPolicy(w.cfg.Capture.Mask, w.cfg.Capture.DropOn),
+	wk := &runner.Worker{Store: w.worker, Client: client, Policy: privacy.NewPolicy(w.cfg.Capture.Mask, w.cfg.Capture.DropOn),
 		Owner: "test", Lease: time.Minute, Workers: 4, Log: quiet, Metrics: runner.NewMetrics(prometheus.NewRegistry()), Tracer: w.tracer}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
@@ -393,7 +446,7 @@ func TestShadowThenReplay(t *testing.T) {
 		t.Fatalf("stable received %d chat requests, want exactly the 40 client requests", n)
 	}
 
-	r := buildReport(t, w.st, "shadow-1", false)
+	r := buildReport(t, w.reader, "shadow-1", false)
 	o := r.Evidence.Outcomes
 	if o.Selected != 36 || o.Regressions != 5 || o.CandidateFailures != 2 || o.Ties != 29 || o.Pending != 0 {
 		t.Fatalf("outcomes = %+v", o)
@@ -437,7 +490,7 @@ func TestShadowThenReplay(t *testing.T) {
 			t.Fatalf("content-free report contains %q", leak)
 		}
 	}
-	if err := buildReport(t, w.st, "shadow-1", true).HTML(&private, true); err != nil {
+	if err := buildReport(t, w.reader, "shadow-1", true).HTML(&private, true); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(private.String(), "delete_all_tickets") || !strings.Contains(private.String(), "Task 5.") {
@@ -487,7 +540,7 @@ spec:
 		t.Fatalf("a plan over budget returned %v, want ErrBudget", err)
 	}
 	w.work("replay-1")
-	rr := buildReport(t, w.st, "replay-1", false)
+	rr := buildReport(t, w.reader, "replay-1", false)
 	if o := rr.Evidence.Outcomes; o.Selected != 36 || o.Regressions != 0 || o.Ties != 36 {
 		t.Fatalf("replay outcomes = %+v", o)
 	}

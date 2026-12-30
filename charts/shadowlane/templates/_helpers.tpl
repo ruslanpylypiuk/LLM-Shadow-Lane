@@ -27,6 +27,15 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end -}}
 {{- end -}}
 
+{{/* The Secret a long-running role reads: its own if set, the demo's scoped user, or the owner's. */}}
+{{- define "shadowlane.roleDatabaseSecret" -}}
+{{- if .root.Values.demo.enabled -}}
+{{ include "shadowlane.name" .root }}-demo-database-{{ .role }}
+{{- else -}}
+{{ .own | default (include "shadowlane.databaseSecret" .root) }}
+{{- end -}}
+{{- end -}}
+
 {{/* Environment shared by every shadowlane container. */}}
 {{- define "shadowlane.env" -}}
 - name: SHADOWLANE_CONFIG

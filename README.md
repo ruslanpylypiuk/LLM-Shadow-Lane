@@ -215,7 +215,9 @@ shadowlane replay -f replay.yaml --dry-run  # prints a plan digest and the worst
 shadowlane replay -f replay.yaml --plan sha256:...
 ```
 
-Run specs are in [examples/runs](examples/runs). The CLI runs anywhere it can reach the database. In the demo it runs inside the worker pod.
+Run specs are in [examples/runs](examples/runs). The CLI runs anywhere it can reach the database as the user that owns the schema. In the demo it runs inside the worker pod.
+
+The proxy and the worker do not need the rights of the user that owns the schema. `migrate` keeps a capture role that can call two functions and read nothing, and a worker role that cannot create a run or raise a budget. Give each pod its own Secret with `database.proxyExistingSecret` and `database.workerExistingSecret` ([docs/database-roles.md](docs/database-roles.md)).
 
 Metrics, spans and how to turn tracing on are in [docs/observability.md](docs/observability.md).
 
@@ -276,7 +278,8 @@ The report shows what it does not know. It has a capture funnel by request size 
 - [x] **OpenTelemetry spans.** Optional, over OTLP. A capture span links to the caller's span, and a worker's spans link to the capture span, so serving traces gain nothing. Tested end to end with a recorder and against a local OTLP receiver. Not yet looked at in a tracing backend
 - [x] **A Grafana dashboard.** Capture funnel, losses, outcomes, call latency and queue delay, shipped by the chart as a ConfigMap. Checked against a local Prometheus and Grafana, not through the sidecar in a cluster
 - [x] **Terraform module, Terragrunt stack for AWS, Argo CD application.** A private encrypted RDS PostgreSQL next to an existing EKS cluster, an example stack with VPC and EKS, and an `Application` manifest. Validated in CI. Never planned or applied against an AWS account
-- [ ] **An apply on AWS.** A funded sandbox run of the stack, and scoped database roles in place of the master user
+- [x] **Scoped database roles.** A capture role for the proxy, a worker role and a read-only role, reset on every `migrate`. The end-to-end tests and the kind demo run under them. Creating the login users and their passwords is left to the operator
+- [ ] **An apply on AWS.** A funded sandbox run of the stack, with the scoped roles' login users created on RDS
 - [x] **JSON Schemas for the config and the run spec.** For editors and CI. A test keeps them in step with the Go types, and `shadowlane validate` still checks the rules that span fields
 - [ ] **Daily table partitions.** Expiry deletes rows through an hourly CronJob today
 - [ ] **Signed image, SBOM, releases.** The release workflow is written: multi-arch image with SBOM and provenance, cosign signatures, the chart as an OCI artifact. CI runs its build half on every pull request. No tag has been pushed, so nothing is published or signed yet
@@ -304,6 +307,7 @@ Shadow Lane does not serve candidate answers, shift traffic or promote anything.
 | [Config schema](schemas/config.v1alpha1.schema.json), [run schema](schemas/run.v1alpha1.schema.json) | Every key of the deployment config and the run spec, with defaults and ranges |
 | [Results](docs/results) | The demo log, the fault-injection log, the three benchmark runs, the reports the demo produced, and the [real-model run](docs/results/cpu) |
 | [Observability](docs/observability.md) | The Prometheus metrics, the Grafana dashboard, the OpenTelemetry spans and their attributes, and how to turn tracing on |
+| [Database roles](docs/database-roles.md) | What the proxy, the worker and a reader may do in PostgreSQL, how to create their users, and what was checked |
 | [Releasing](docs/releasing.md) | What a version tag publishes, how to cut a release and how to verify one |
 | [Run specs](examples/runs) | A shadow run, an A/A run and a replay |
 | [AWS module](infra/modules/shadowlane-aws/README.md), [example stack](infra/live/example/README.md) | What the Terraform module creates, how the database URL reaches the cluster, cost and teardown |

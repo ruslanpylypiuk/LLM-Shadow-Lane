@@ -33,7 +33,7 @@ spec:
           image: {{ include "shadowlane.image" . }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           args: [worker]
-          env: {{- include "shadowlane.env" (dict "secret" (include "shadowlane.databaseSecret" .)) | nindent 12 }}
+          env: {{- include "shadowlane.env" (dict "secret" (include "shadowlane.roleDatabaseSecret" (dict "root" . "role" "worker" "own" .Values.database.workerExistingSecret))) | nindent 12 }}
             {{- include "shadowlane.tracingEnv" . | nindent 12 }}
           ports:
             - {name: admin, containerPort: 9090}
