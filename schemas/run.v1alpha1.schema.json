@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ruslanpylypiuk/LLM-Shadow-Lane/schemas/run.v1alpha1.schema.json",
   "title": "shadowlane run spec",
-  "description": "The document given to `shadowlane open`, `shadowlane replay` or `shadowlane import`. It is frozen with a digest when the run starts. Rules that span fields, such as a spend limit being required when prices are set, are checked by `shadowlane validate`.",
+  "description": "The document given to `shadowlane open`, `shadowlane replay`, `shadowlane import` or `shadowlane rescore`. It is frozen with a digest when the run starts. Rules that span fields, such as a spend limit being required when prices are set, are checked by `shadowlane validate`.",
   "type": "object",
   "properties": {
     "apiVersion": {
@@ -32,9 +32,10 @@
           "enum": [
             "shadow",
             "replay",
-            "import"
+            "import",
+            "rescore"
           ],
-          "description": "shadow evaluates captures as they arrive. replay evaluates stored captures from a window. import scores pairs another system produced, from a file, and calls no candidate."
+          "description": "shadow evaluates captures as they arrive. replay evaluates stored captures from a window. import scores pairs another system produced, from a file, and calls no candidate. rescore scores the stored answers of a sealed run again and calls no candidate."
         },
         "traffic": {
           "enum": [
@@ -42,7 +43,7 @@
             "synthetic",
             "fixture"
           ],
-          "description": "What the requests are. synthetic and fixture add a warning to the report.",
+          "description": "What the requests are. synthetic and fixture add a warning to the report. A rescore takes none: it keeps the traffic of the run it scores again.",
           "default": "real"
         },
         "source": {
@@ -97,6 +98,21 @@
           ],
           "description": "Import only, and required there."
         },
+        "rescored": {
+          "type": "object",
+          "properties": {
+            "run": {
+              "type": "string",
+              "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
+              "description": "Name of the sealed run whose stored answers this run scores again."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "run"
+          ],
+          "description": "Rescore only, and required there. The candidate, the traffic, the source window and the stable and candidate prices come from the named run."
+        },
         "candidate": {
           "type": "object",
           "properties": {
@@ -146,7 +162,8 @@
           "required": [
             "model",
             "revision"
-          ]
+          ],
+          "description": "Required, except for rescore, which takes the candidate of the run it scores again and accepts none here."
         },
         "judge": {
           "type": "object",
@@ -217,7 +234,7 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 65536,
-              "description": "Output ceiling for each candidate call. Required, except for import, which makes no candidate call."
+              "description": "Output ceiling for each candidate call. Required, except for import and rescore, which make no candidate call."
             },
             "maxSpendMicroUSD": {
               "type": "integer",
@@ -351,7 +368,6 @@
       "additionalProperties": false,
       "required": [
         "mode",
-        "candidate",
         "limits",
         "prices"
       ]

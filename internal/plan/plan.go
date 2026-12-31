@@ -23,7 +23,7 @@ const ManifestSchema = "shadowlane.plan/v1"
 // Freeze resolves everything a run refers to by name into the spec itself,
 // so the stored spec is self-contained, and builds the run row.
 func Freeze(cfg *config.Config, r *config.Run) (*store.Run, error) {
-	if _, ok := cfg.Endpoints[r.Spec.Candidate.Endpoint]; !ok && r.Spec.Mode != "import" {
+	if _, ok := cfg.Endpoints[r.Spec.Candidate.Endpoint]; !ok && !r.Spec.AnswersGiven() {
 		return nil, fmt.Errorf("candidate endpoint %q is not defined in the deployment config", r.Spec.Candidate.Endpoint)
 	}
 	if j := r.Spec.Judge; j != nil {
