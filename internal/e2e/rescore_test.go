@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -41,10 +42,47 @@ func (w *world) addAbstainer() *fixture.Server {
 	return j
 }
 
+// verdicts maps each member's ordinal to outcome/reason/source.
+func verdicts(t *testing.T, st *store.Store, runID string) map[int]string {
+	t.Helper()
+	rows, err := st.Members(context.Background(), runID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[int]string{}
+	for _, row := range rows {
+		out[row.Ordinal] = "pending"
+		if row.Outcome != nil {
+			out[row.Ordinal] = *row.Outcome + "/" + row.Reason + "/" + row.Source
+		}
+	}
+	return out
+}
+
+func candidateAttempts(t *testing.T, st *store.Store, runID string) int {
+	t.Helper()
+	rows, err := st.Members(context.Background(), runID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, row := range rows {
+		for _, a := range row.Attempts {
+			if a.Kind == store.KindCandidate {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+// A sealed import is scored again by a judge that answers differently. The
+// new run follows the new judge, the source keeps its outcomes, and neither
+// model is called.
 func TestRescoreOfAnImport(t *testing.T) {
 	ctx := context.Background()
 	w := newWorld(t, nil)
-	w.addAbstainer()
+	abstainer := w.addAbstainer()
 	c := w.cases
 	wrong := chat.Answer{Content: "something else", FinishReason: "stop"}
 	data := []byte(strings.Join([]string{
@@ -64,6 +102,7 @@ func TestRescoreOfAnImport(t *testing.T) {
 		t.Fatalf("a source that does not exist: %v, want ErrNotFound", err)
 	}
 	w.work("source")
+	before := verdicts(t, w.st, src.ID)
 
 	spec := rescoreSpec("rescore-1", "source", "abstainer")
 	run, res, err := plan.Rescore(ctx, w.st, w.cfg, runSpec(t, spec))
@@ -94,8 +133,37 @@ func TestRescoreOfAnImport(t *testing.T) {
 	if _, err := w.st.Run(ctx, "rescore-small"); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("a refused rescore created a run: %v", err)
 	}
+
+	w.work("rescore-1")
+	if !strings.HasPrefix(before[2], "regression/") || !strings.HasPrefix(before[3], "improvement/") {
+		t.Fatalf("the scripted judge did not decide lines 2 and 3 of the source: %v", before)
+	}
+	after := verdicts(t, w.st, run.ID)
+	for line, want := range map[int]string{
+		1: before[1], 4: before[4], // decided by the contract checks, which do not depend on the judge
+		2: "unresolved/judge_abstained/judge", 3: "unresolved/judge_abstained/judge",
+	} {
+		if after[line] != want {
+			t.Fatalf("line %d: %q, want %q (source %v, rescore %v)", line, after[line], want, before, after)
+		}
+	}
+	if !strings.HasSuffix(before[1], "/deterministic") || !strings.HasSuffix(before[4], "/deterministic") {
+		t.Fatalf("lines 1 and 4 of the source were not decided by the checks: %v", before)
+	}
+	if got := verdicts(t, w.st, src.ID); !maps.Equal(got, before) {
+		t.Fatalf("the source's outcomes changed: %v, were %v", got, before)
+	}
+	if n := abstainer.ChatRequests(); n != 4 {
+		t.Fatalf("the new judge received %d requests, want 2 orders for each of 2 pairs", n)
+	}
+	if n := candidateAttempts(t, w.st, run.ID); n != 0 || w.stable.ChatRequests() != 0 || w.faulty.ChatRequests() != 0 || w.fixedPeak.Load() != 0 {
+		t.Fatalf("a model was called: %d candidate attempts, stable %d, faulty %d", n, w.stable.ChatRequests(), w.faulty.ChatRequests())
+	}
 }
 
+// A rescore of a replay keeps the source's candidate endpoint in its frozen
+// spec and calls it for no member: not for one whose answer failed, and not
+// for one with no stored answer.
 func TestRescoreOfAReplay(t *testing.T) {
 	ctx := context.Background()
 	w := newWorld(t, map[string]fixture.Fault{"c-006": fixture.FaultHTTP500, "c-008": fixture.FaultWrongText})
@@ -154,6 +222,7 @@ spec:
 	if _, err := conn.Exec(ctx, `DELETE FROM answers WHERE run_id = $1 AND trace_id = $2`, src.ID, missing.TraceID); err != nil {
 		t.Fatal(err)
 	}
+	before, calls := verdicts(t, w.st, src.ID), w.faulty.ChatRequests()
 
 	run, res, err := plan.Rescore(ctx, w.st, w.cfg, runSpec(t, rescoreSpec("rescore-replay", "replay-src", "abstainer")))
 	if err != nil {
@@ -161,5 +230,32 @@ spec:
 	}
 	if res.Members != 40 || res.Scorable != 38 || run.Admitted != 40 || run.Route != src.Route || run.StableRevision != src.StableRevision {
 		t.Fatalf("rescored = %+v, run = %+v", res, run)
+	}
+
+	w.work("rescore-replay")
+	after, judged := verdicts(t, w.st, run.ID), 0
+	for _, row := range rows {
+		want := before[row.Ordinal]
+		switch {
+		case row.TraceID == missing.TraceID:
+			want = "not_run/no_stored_answer/"
+		case row.TraceID == failed.TraceID:
+			want = "candidate_failure/http_status/"
+		case strings.HasSuffix(want, "/judge"):
+			judged++
+			want = "unresolved/judge_abstained/judge"
+		}
+		if after[row.Ordinal] != want {
+			t.Fatalf("member %d: %q, want %q (source: %q)", row.Ordinal, after[row.Ordinal], want, before[row.Ordinal])
+		}
+	}
+	if judged == 0 {
+		t.Fatalf("the scripted judge decided no member of the source: %v", before)
+	}
+	if got := verdicts(t, w.st, src.ID); !maps.Equal(got, before) {
+		t.Fatalf("the source's outcomes changed: %v, were %v", got, before)
+	}
+	if n := candidateAttempts(t, w.st, run.ID); n != 0 || w.faulty.ChatRequests() != calls {
+		t.Fatalf("the source's candidate endpoint was called: %d attempts, %d requests", n, w.faulty.ChatRequests()-calls)
 	}
 }
