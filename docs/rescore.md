@@ -73,10 +73,35 @@ The report has the same schema, with `identity.mode` set to `rescore` and the so
 
 `rescore` creates a run, so it needs the connection of the user that owns the schema ([database roles](database-roles.md)).
 
+## A run with a real judge
+
+The 60 pairs that [LiteLLM Lens scored](comparison.md#litellm-lens) were imported and scored by Phi-4-mini on llama.cpp at temperature 0. Each run was then scored again four ways. The specs, the reports and the verdict of every pair are in [results/rescore](results/rescore), and `python3 compare.py verdicts.jsonl` in that directory prints the numbers below.
+
+| Rescore | Pairs with another outcome | Judge replies that differ |
+|---|---|---|
+| Same judge, rubric and seed, straight after the first scoring (A/A and Q4_K_M) | 0 of 60 | 0 of 38 |
+| The same for Q4_K_M, after a restart of the judge server | 0 of 30 | 0 of 36 |
+| Q4_K_M with seed 43 | 1 of 30 | 2 of 36 |
+
+No rescore called a candidate: the four runs have 0 candidate attempts and 110 judge attempts.
+
+The seed is what changed a verdict. A judged pair gets two prompts, one for each order of the two answers, and the seed and the trace ID decide which prompt is sent first. Seed 43 swapped that sequence for 8 of the 18 judged pairs and kept it for 10.
+
+- **Same sequence:** 0 of 94 replies differ, across all four rescores.
+- **Swapped sequence:** 2 of 16 replies differ, and one pair moved from regression to unresolved.
+
+So this judge server answers an identical prompt differently depending on the prompt it was sent just before. The likely cause is the prompt cache of the llama.cpp server. That was not tested.
+
+It also explains a difference between two imports. An import gives every pair a new trace ID, so importing the same file twice sends some pairs' prompts in the other sequence. The [first import](comparison.md#the-same-pairs-under-shadowlanes-checks-and-judge) of the Q4_K_M pairs reported 1 regression in 18 evaluated pairs. The import for this run reported 2 in 19, and the rescore with seed 43 reported 1 in 18 again. The pair that moved has two wrong answers, 104 and 105 where 214 is right.
+
+A rescore keeps the trace IDs of its source. With the same seed it repeats the source's sequence, which is why the first three rescores match to the reply.
+
 ## How it was checked
 
 - An end-to-end test against PostgreSQL rescores a sealed import with a judge that abstains on every comparison. The two members the first judge decided end unresolved, the two decided by the contract checks keep their outcomes, and the source's outcomes do not change. The worst case equals the import's, a second rescore under the same spec is a no-op, and a different judge under the same name, a source that is not sealed, a missing source, a budget too small and a source larger than `maxMembers` are refused. No model endpoint is called, and the report validates against the schema.
 - A second test rescores a sealed replay whose candidate is a fixture server with a failing case. One answer row is removed first. That member ends `no_stored_answer`, the failed one ends `candidate_failure`, and the candidate server gets no request. The report's latency equals the source's, notes and intervals included, and its funnel is unavailable although the source's came from proxy snapshots.
 - The command was run by hand against scripted judges: a rescore before the source was sealed, the rescore, the same spec again, another judge under the same name, then `status` and the three report formats. A second rescore, after one answer was removed and with a deadline past the payload expiry, printed both extra lines.
 
-Not checked: a stronger real judge on the CPU demo's runs, a rescore of a shadow run, and a large run. The members and answers are copied in one transaction.
+- The command was run with a real judge on two sealed imports, as the section above describes.
+
+Not checked: a stronger judge than Phi-4-mini, a rescore of a shadow run, and a large run. The members and answers are copied in one transaction.

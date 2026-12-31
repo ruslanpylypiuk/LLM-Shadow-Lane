@@ -1,0 +1,18 @@
+run          lens-q4-retest2 (rescore, complete, synthetic traffic)
+compared     stable qwen2.5-1.5b-instruct-q8_0  vs  candidate qwen2.5-1.5b-instruct-q4_k_m (qwen2.5-1.5b-instruct)
+regressions  2 / 19 evaluated = 10.5% (95% CI 2.9% to 31.4%)
+coverage     67.9% of 28 selected · sensitivity range 7.1% to 39.3%
+outcomes     2 improvements · 15 ties · 9 unresolved · 0 candidate failures · 0 not run · 0 pending
+diagnostic   2 masked requests, outside the headline: 0 regressions · 0 improvements · 2 ties
+               unresolved/judge_disagreement            9
+why          incorrect 2
+direction    2 worse vs 2 better, p = 1.000 (exact two-sided binomial, ties dropped)
+judge        16 pairs · order agreement 43.8% · swap disagreements 9 · first-position rate 36.0%
+noise floor  3.6% (1 / 28) from A/A run lens-aa-retest
+             the regression rate is +7.0 points from it (95% CI -9.1 to +28.0)
+spend        candidate $0.0000 · judge $0.0000 · unknown $0.0000 · budget $0.0000
+advisory     INCONCLUSIVE: the regression rate exceeds the noise floor by 7.0 points, and the upper bound of 28.0 points is above the 5.0-point limit; coverage is below the 90% minimum; the judge is uncalibrated
+warning      This run scored the answers of run "lens-q4" again and called neither model.
+warning      The pairs were imported from a file: shadowlane did not see the traffic and cannot say how the requests were chosen or which are missing.
+warning      Generated requests against real models: this report describes these models on this workload, not on anyone's production traffic.
+warning      The judge has no calibration for this rubric and golden set: judged outcomes are uncalibrated.

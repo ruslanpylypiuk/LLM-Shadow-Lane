@@ -1,0 +1,180 @@
+{"run" : "lens-aa", "line" : 1, "cohort" : "primary", "outcome" : "regression", "reason" : "", "source" : "judge", "judge" : {"first": {"first": true, "winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "stable", "reasons": ["incorrect"]}, "stableFirst": true}}
+{"run" : "lens-aa", "line" : 2, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 3, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 4, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 5, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 6, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 7, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 8, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 9, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 10, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 11, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 12, "cohort" : "diagnostic", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 13, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 14, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 15, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 16, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 17, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 18, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 19, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 20, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 21, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 22, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 23, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 24, "cohort" : "diagnostic", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 25, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 26, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 27, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 28, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 29, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa", "line" : 30, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4", "line" : 1, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4", "line" : 2, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"first": true, "winner": "candidate", "reasons": ["format"]}, "second": {"first": true, "winner": "stable", "reasons": ["format"]}, "stableFirst": false}}
+{"run" : "lens-q4", "line" : 3, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["off_topic", "language"]}, "second": {"winner": "tie", "reasons": ["off_topic", "language"]}, "stableFirst": false}}
+{"run" : "lens-q4", "line" : 4, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4", "line" : 5, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4", "line" : 6, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4", "line" : 7, "cohort" : "primary", "outcome" : "improvement", "reason" : "", "source" : "judge", "judge" : {"first": {"first": true, "winner": "candidate", "reasons": ["incomplete"]}, "second": {"winner": "candidate", "reasons": ["incomplete"]}, "stableFirst": false}}
+{"run" : "lens-q4", "line" : 8, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4", "line" : 9, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4", "line" : 10, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["off_topic"]}, "second": {"winner": "tie", "reasons": ["off_topic"]}, "stableFirst": true}}
+{"run" : "lens-q4", "line" : 11, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "candidate", "reasons": ["incorrect"]}, "second": {"winner": "stable", "reasons": ["incorrect"]}, "stableFirst": true}}
+{"run" : "lens-q4", "line" : 12, "cohort" : "diagnostic", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["off_topic"]}, "second": {"winner": "tie", "reasons": ["off_topic"]}, "stableFirst": false}}
+{"run" : "lens-q4", "line" : 13, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4", "line" : 14, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4", "line" : 15, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"first": true, "winner": "stable", "reasons": ["incomplete"]}, "second": {"winner": "tie", "reasons": ["off_topic"]}, "stableFirst": true}}
+{"run" : "lens-q4", "line" : 16, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4", "line" : 17, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4", "line" : 18, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "candidate", "reasons": ["incorrect"]}, "second": {"winner": "stable", "reasons": ["incorrect"]}, "stableFirst": true}}
+{"run" : "lens-q4", "line" : 19, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"first": true, "winner": "stable", "reasons": ["incomplete"]}, "second": {"first": true, "winner": "candidate", "reasons": ["incomplete"]}, "stableFirst": true}}
+{"run" : "lens-q4", "line" : 20, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4", "line" : 21, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4", "line" : 22, "cohort" : "primary", "outcome" : "improvement", "reason" : "", "source" : "judge", "judge" : {"first": {"first": true, "winner": "candidate", "reasons": ["incomplete"]}, "second": {"winner": "candidate", "reasons": ["incomplete", "off_topic"]}, "stableFirst": false}}
+{"run" : "lens-q4", "line" : 23, "cohort" : "primary", "outcome" : "regression", "reason" : "", "source" : "judge", "judge" : {"first": {"first": true, "winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "stable", "reasons": ["incorrect"]}, "stableFirst": true}}
+{"run" : "lens-q4", "line" : 24, "cohort" : "diagnostic", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["format"]}, "second": {"winner": "tie", "reasons": ["format"]}, "stableFirst": true}}
+{"run" : "lens-q4", "line" : 25, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4", "line" : 26, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4", "line" : 27, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["off_topic", "language"]}, "second": {"winner": "tie", "reasons": ["off_topic", "language"]}, "stableFirst": true}}
+{"run" : "lens-q4", "line" : 28, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4", "line" : 29, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4", "line" : 30, "cohort" : "primary", "outcome" : "regression", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"first": true, "winner": "stable", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-aa-retest", "line" : 1, "cohort" : "primary", "outcome" : "regression", "reason" : "", "source" : "judge", "judge" : {"first": {"first": true, "winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "stable", "reasons": ["incorrect"]}, "stableFirst": true}}
+{"run" : "lens-aa-retest", "line" : 2, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 3, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 4, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 5, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 6, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 7, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 8, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 9, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 10, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 11, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 12, "cohort" : "diagnostic", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 13, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 14, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 15, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 16, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 17, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 18, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 19, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 20, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 21, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 22, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 23, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 24, "cohort" : "diagnostic", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 25, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 26, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 27, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 28, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 29, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-aa-retest", "line" : 30, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest", "line" : 1, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest", "line" : 2, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"first": true, "winner": "candidate", "reasons": ["format"]}, "second": {"first": true, "winner": "stable", "reasons": ["format"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest", "line" : 3, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["off_topic", "language"]}, "second": {"winner": "tie", "reasons": ["off_topic", "language"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest", "line" : 4, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest", "line" : 5, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest", "line" : 6, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest", "line" : 7, "cohort" : "primary", "outcome" : "improvement", "reason" : "", "source" : "judge", "judge" : {"first": {"first": true, "winner": "candidate", "reasons": ["incomplete"]}, "second": {"winner": "candidate", "reasons": ["incomplete"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest", "line" : 8, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest", "line" : 9, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest", "line" : 10, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["off_topic"]}, "second": {"winner": "tie", "reasons": ["off_topic"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest", "line" : 11, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "candidate", "reasons": ["incorrect"]}, "second": {"winner": "stable", "reasons": ["incorrect"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest", "line" : 12, "cohort" : "diagnostic", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["off_topic"]}, "second": {"winner": "tie", "reasons": ["off_topic"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest", "line" : 13, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest", "line" : 14, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest", "line" : 15, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"first": true, "winner": "stable", "reasons": ["incomplete"]}, "second": {"winner": "tie", "reasons": ["off_topic"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest", "line" : 16, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest", "line" : 17, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest", "line" : 18, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "candidate", "reasons": ["incorrect"]}, "second": {"winner": "stable", "reasons": ["incorrect"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest", "line" : 19, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"first": true, "winner": "stable", "reasons": ["incomplete"]}, "second": {"first": true, "winner": "candidate", "reasons": ["incomplete"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest", "line" : 20, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest", "line" : 21, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest", "line" : 22, "cohort" : "primary", "outcome" : "improvement", "reason" : "", "source" : "judge", "judge" : {"first": {"first": true, "winner": "candidate", "reasons": ["incomplete"]}, "second": {"winner": "candidate", "reasons": ["incomplete", "off_topic"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest", "line" : 23, "cohort" : "primary", "outcome" : "regression", "reason" : "", "source" : "judge", "judge" : {"first": {"first": true, "winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "stable", "reasons": ["incorrect"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest", "line" : 24, "cohort" : "diagnostic", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["format"]}, "second": {"winner": "tie", "reasons": ["format"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest", "line" : 25, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest", "line" : 26, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest", "line" : 27, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["off_topic", "language"]}, "second": {"winner": "tie", "reasons": ["off_topic", "language"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest", "line" : 28, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest", "line" : 29, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest", "line" : 30, "cohort" : "primary", "outcome" : "regression", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"first": true, "winner": "stable", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest2", "line" : 1, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest2", "line" : 2, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"first": true, "winner": "candidate", "reasons": ["format"]}, "second": {"first": true, "winner": "stable", "reasons": ["format"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest2", "line" : 3, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["off_topic", "language"]}, "second": {"winner": "tie", "reasons": ["off_topic", "language"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest2", "line" : 4, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest2", "line" : 5, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest2", "line" : 6, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest2", "line" : 7, "cohort" : "primary", "outcome" : "improvement", "reason" : "", "source" : "judge", "judge" : {"first": {"first": true, "winner": "candidate", "reasons": ["incomplete"]}, "second": {"winner": "candidate", "reasons": ["incomplete"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest2", "line" : 8, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest2", "line" : 9, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest2", "line" : 10, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["off_topic"]}, "second": {"winner": "tie", "reasons": ["off_topic"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest2", "line" : 11, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "candidate", "reasons": ["incorrect"]}, "second": {"winner": "stable", "reasons": ["incorrect"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest2", "line" : 12, "cohort" : "diagnostic", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["off_topic"]}, "second": {"winner": "tie", "reasons": ["off_topic"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest2", "line" : 13, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest2", "line" : 14, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest2", "line" : 15, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"first": true, "winner": "stable", "reasons": ["incomplete"]}, "second": {"winner": "tie", "reasons": ["off_topic"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest2", "line" : 16, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest2", "line" : 17, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest2", "line" : 18, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "candidate", "reasons": ["incorrect"]}, "second": {"winner": "stable", "reasons": ["incorrect"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest2", "line" : 19, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"first": true, "winner": "stable", "reasons": ["incomplete"]}, "second": {"first": true, "winner": "candidate", "reasons": ["incomplete"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest2", "line" : 20, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest2", "line" : 21, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest2", "line" : 22, "cohort" : "primary", "outcome" : "improvement", "reason" : "", "source" : "judge", "judge" : {"first": {"first": true, "winner": "candidate", "reasons": ["incomplete"]}, "second": {"winner": "candidate", "reasons": ["incomplete", "off_topic"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest2", "line" : 23, "cohort" : "primary", "outcome" : "regression", "reason" : "", "source" : "judge", "judge" : {"first": {"first": true, "winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "stable", "reasons": ["incorrect"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest2", "line" : 24, "cohort" : "diagnostic", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["format"]}, "second": {"winner": "tie", "reasons": ["format"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest2", "line" : 25, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest2", "line" : 26, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest2", "line" : 27, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["off_topic", "language"]}, "second": {"winner": "tie", "reasons": ["off_topic", "language"]}, "stableFirst": true}}
+{"run" : "lens-q4-retest2", "line" : 28, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4-retest2", "line" : 29, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-retest2", "line" : 30, "cohort" : "primary", "outcome" : "regression", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"first": true, "winner": "stable", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4-seed43", "line" : 1, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4-seed43", "line" : 2, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"first": true, "winner": "candidate", "reasons": ["format"]}, "second": {"first": true, "winner": "stable", "reasons": ["format"]}, "stableFirst": false}}
+{"run" : "lens-q4-seed43", "line" : 3, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["off_topic", "language"]}, "second": {"winner": "tie", "reasons": ["off_topic", "language"]}, "stableFirst": true}}
+{"run" : "lens-q4-seed43", "line" : 4, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-seed43", "line" : 5, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-seed43", "line" : 6, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-seed43", "line" : 7, "cohort" : "primary", "outcome" : "improvement", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "candidate", "reasons": ["incomplete"]}, "second": {"first": true, "winner": "candidate", "reasons": ["incomplete"]}, "stableFirst": true}}
+{"run" : "lens-q4-seed43", "line" : 8, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-seed43", "line" : 9, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-seed43", "line" : 10, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["off_topic"]}, "second": {"winner": "tie", "reasons": ["off_topic"]}, "stableFirst": false}}
+{"run" : "lens-q4-seed43", "line" : 11, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "candidate", "reasons": ["incorrect"]}, "second": {"winner": "stable", "reasons": ["incorrect"]}, "stableFirst": true}}
+{"run" : "lens-q4-seed43", "line" : 12, "cohort" : "diagnostic", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["format"]}, "second": {"winner": "tie", "reasons": ["off_topic"]}, "stableFirst": true}}
+{"run" : "lens-q4-seed43", "line" : 13, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4-seed43", "line" : 14, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-seed43", "line" : 15, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"first": true, "winner": "stable", "reasons": ["incomplete"]}, "second": {"winner": "tie", "reasons": ["off_topic"]}, "stableFirst": true}}
+{"run" : "lens-q4-seed43", "line" : 16, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-seed43", "line" : 17, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-seed43", "line" : 18, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4-seed43", "line" : 19, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"first": true, "winner": "stable", "reasons": ["incomplete"]}, "second": {"first": true, "winner": "candidate", "reasons": ["incomplete"]}, "stableFirst": true}}
+{"run" : "lens-q4-seed43", "line" : 20, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "candidate", "reasons": ["incorrect"]}, "second": {"winner": "stable", "reasons": ["incorrect"]}, "stableFirst": true}}
+{"run" : "lens-q4-seed43", "line" : 21, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-seed43", "line" : 22, "cohort" : "primary", "outcome" : "improvement", "reason" : "", "source" : "judge", "judge" : {"first": {"first": true, "winner": "candidate", "reasons": ["incomplete"]}, "second": {"winner": "candidate", "reasons": ["incomplete", "off_topic"]}, "stableFirst": false}}
+{"run" : "lens-q4-seed43", "line" : 23, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"first": true, "winner": "candidate", "reasons": ["incorrect"]}, "second": {"first": true, "winner": "stable", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4-seed43", "line" : 24, "cohort" : "diagnostic", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["format"]}, "second": {"winner": "tie", "reasons": ["format"]}, "stableFirst": true}}
+{"run" : "lens-q4-seed43", "line" : 25, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-seed43", "line" : 26, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-seed43", "line" : 27, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "judge", "judge" : {"first": {"winner": "tie", "reasons": ["off_topic", "language"]}, "second": {"winner": "tie", "reasons": ["off_topic", "language"]}, "stableFirst": true}}
+{"run" : "lens-q4-seed43", "line" : 28, "cohort" : "primary", "outcome" : "unresolved", "reason" : "judge_disagreement", "source" : "judge", "judge" : {"first": {"winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "candidate", "reasons": ["incorrect"]}, "stableFirst": false}}
+{"run" : "lens-q4-seed43", "line" : 29, "cohort" : "primary", "outcome" : "tie", "reason" : "", "source" : "deterministic", "judge" : null}
+{"run" : "lens-q4-seed43", "line" : 30, "cohort" : "primary", "outcome" : "regression", "reason" : "", "source" : "judge", "judge" : {"first": {"first": true, "winner": "stable", "reasons": ["incorrect"]}, "second": {"winner": "stable", "reasons": ["incorrect"]}, "stableFirst": true}}

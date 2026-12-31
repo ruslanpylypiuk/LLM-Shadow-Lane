@@ -1,0 +1,13 @@
+lens-aa-retest against lens-aa: 30 pairs, 0 with another outcome
+  prompts sent in the same sequence:    0 of 2 replies differ
+  prompts sent in the swapped sequence: 0 of 0 replies differ
+lens-q4-retest against lens-q4: 30 pairs, 0 with another outcome
+  prompts sent in the same sequence:    0 of 36 replies differ
+  prompts sent in the swapped sequence: 0 of 0 replies differ
+lens-q4-retest2 against lens-q4: 30 pairs, 0 with another outcome
+  prompts sent in the same sequence:    0 of 36 replies differ
+  prompts sent in the swapped sequence: 0 of 0 replies differ
+lens-q4-seed43 against lens-q4: 30 pairs, 1 with another outcome
+  prompts sent in the same sequence:    0 of 20 replies differ
+  prompts sent in the swapped sequence: 2 of 16 replies differ
+  line 23: regression -> unresolved judge_disagreement
