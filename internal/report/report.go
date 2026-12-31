@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/config"
@@ -57,6 +58,9 @@ type Identity struct {
 	ManifestDigest *string        `json:"manifestDigest"`
 	// CohortDigest covers the ordered member trace IDs.
 	CohortDigest string `json:"cohortDigest"`
+	// Imported is set for an import run: the file the pairs came from and
+	// how many of its lines were left out.
+	Imported *config.Imported `json:"imported,omitempty"`
 }
 
 type JudgeIdentity struct {
@@ -481,8 +485,11 @@ func latency(members []store.MemberRow, seed int64, mode string) Latency {
 			"Queue time is reported separately and is not part of inference latency.",
 		},
 	}
-	if mode == "replay" {
+	switch mode {
+	case "replay":
 		l.Notes = append(l.Notes, "Stable timings are historical: they were recorded when the request was first served.")
+	case "import":
+		l.Notes = []string{"The pairs were imported without timings, so latency is not compared."}
 	}
 	type series struct{ s, c []float64 }
 	metrics := []struct {
@@ -621,7 +628,7 @@ func Compute(in Input) (*Report, error) {
 		Schema: Schema, GeneratedAt: in.Now.UTC(),
 		Identity: Identity{
 			RunID: run.ID, Name: run.Name, Mode: run.Mode, Status: run.Status, CreatedAt: run.CreatedAt,
-			ClosedAt: run.ClosedAt, SealedAt: run.SealedAt, Deadline: run.Deadline, Source: s.Source,
+			ClosedAt: run.ClosedAt, SealedAt: run.SealedAt, Deadline: run.Deadline, Source: s.Source, Imported: s.Imported,
 			Stable:     Arm{Revision: run.StableRevision, RevisionStatus: "declared"},
 			Candidate:  Arm{Endpoint: s.Candidate.Endpoint, Model: s.Candidate.Model, Revision: s.Candidate.Revision, RevisionStatus: "declared"},
 			SpecDigest: run.SpecDigest, ManifestDigest: run.ManifestDigest, CohortDigest: config.Digest(ids),
@@ -660,9 +667,28 @@ func Compute(in Input) (*Report, error) {
 	if s.Source != nil {
 		from, to = s.Source.From, s.Source.To
 	}
-	ev.Funnel = funnelFrom(in.Snapshots, from, to)
-	if !ev.Funnel.Available {
-		warn("No proxy counter snapshot covers the capture window, so the capture funnel is unknown: requests dropped before storage cannot be ruled out.")
+	switch im := s.Imported; {
+	case im != nil:
+		ev.Funnel = funnelFrom(nil, from, to)
+		ev.Funnel.Note = "The pairs were imported, so there is no capture funnel."
+		warn("The pairs were imported from a file: shadowlane did not see the traffic and cannot say how the requests were chosen or which are missing.")
+		skipped, reasons := 0, make([]string, 0, len(im.Skipped))
+		for reason := range im.Skipped {
+			reasons = append(reasons, reason)
+		}
+		sort.Strings(reasons)
+		for i, reason := range reasons {
+			skipped += im.Skipped[reason]
+			reasons[i] = fmt.Sprintf("%d %s", im.Skipped[reason], reason)
+		}
+		if skipped > 0 {
+			warn("%d of the file's %d lines were not imported (%s).", skipped, im.Lines, strings.Join(reasons, ", "))
+		}
+	default:
+		ev.Funnel = funnelFrom(in.Snapshots, from, to)
+		if !ev.Funnel.Available {
+			warn("No proxy counter snapshot covers the capture window, so the capture funnel is unknown: requests dropped before storage cannot be ruled out.")
+		}
 	}
 	ev.Outcomes = tally(in.Members, "primary")
 	ev.Regression = regression(ev.Outcomes)

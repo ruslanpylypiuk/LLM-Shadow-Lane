@@ -10,7 +10,7 @@ The proxy sits in front of production traffic and the worker calls models it doe
 | `shadowlane_worker` | the worker | read captures and runs; lease, finish and delete work; write attempts and answers; move a run's status and its reserved and spent amounts; set a member's outcome | create a run, raise a run's budget or member limit, change a run's spec, change or delete a capture, delete attempts or answers |
 | `shadowlane_report` | `shadowlane report` and anything that only reads | read every table | write anything |
 
-The user that owns the schema does the rest: migrations, `open`, `close`, `cancel`, `replay`, `calibrate` and `purge`.
+The user that owns the schema does the rest: migrations, `open`, `close`, `cancel`, `replay`, `import`, `calibrate` and `purge`.
 
 The roles cannot log in. A login user gets a role's rights by membership, so passwords are managed apart from privileges:
 

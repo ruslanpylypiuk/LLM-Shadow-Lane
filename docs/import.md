@@ -1,0 +1,85 @@
+# Importing pairs
+
+`shadowlane import` scores answer pairs that another system produced. It is for a team that already has both answers to each request, from a gateway's mirror, another evaluation tool or a batch job, and wants shadowlane's checks, its judge in both orders and its report without routing traffic through the proxy.
+
+An imported run calls neither model. The worker only checks and judges.
+
+## The file
+
+One JSON object per line, with three fields and no others:
+
+```json
+{"request": {"model": "demo", "messages": [{"role": "user", "content": "What is 17 * 23?"}]},
+ "stable": {"choices": [{"message": {"role": "assistant", "content": "391"}, "finish_reason": "stop"}]},
+ "candidate": {"choices": [{"message": {"role": "assistant", "content": "401"}, "finish_reason": "stop"}]}}
+```
+
+- `request` is a chat completions request as the client sent it, with its tools and `response_format` if it had them.
+- `stable` and `candidate` are chat completion response bodies, not streams, each with exactly one choice and a `finish_reason`. A `usage` object is kept if present.
+
+[`examples/import`](../examples/import) has a three-line file and its run spec.
+
+## The run spec
+
+```yaml
+apiVersion: shadowlane.dev/v1alpha1
+kind: Run
+metadata: {name: mirror-week-52}
+spec:
+  mode: import
+  imported: {stableRevision: my-model-q8}       # what produced the stable answers
+  candidate: {model: my-model, revision: my-model-q4}
+  judge: {endpoint: judge, model: my-judge}
+  limits: {deadline: 2h, maxMembers: 1000, requestsPerMinute: 600, maxSpendMicroUSD: 500000}
+  prices: {revision: 2026-12, judge: {inputUSDPerMTok: 0.15, outputUSDPerMTok: 0.6}}
+```
+
+An import spec has no `candidate.endpoint`, no `treatment`, no `limits.maxOutputTokens` and no stable or candidate price, because each of those describes a call that is not made. `shadowlane validate` rejects them. Both revisions are whatever the operator declares.
+
+## What happens
+
+```bash
+shadowlane import -f run.yaml --pairs pairs.jsonl
+shadowlane status --wait 1h mirror-week-52
+shadowlane report --run mirror-week-52 --json report.json --html report.html
+```
+
+1. **Every line is sanitized as a capture would be.** The same masking covers the request and both answers, so a masked value reads the same in all three. A pair that masking changed goes to the diagnostic cohort and stays out of the regression rate, as a masked capture does. A line that holds a credential is skipped whole.
+2. **Skipped lines are named.** Each is printed with its line number and reason, and the count by reason is frozen into the run and repeated in the report.
+3. **The judge's worst case must fit the budget** before anything is stored.
+4. **The run is created in one transaction** with its traces, members and candidate answers. It starts closed.
+5. **A worker scores it** like any other run: contract checks first, then the judge in both orders for pairs that differ.
+
+A case's ordinal in the report is its line number in the file.
+
+Importing the same file under the same spec again changes nothing and says so. A different file under the same run name is refused.
+
+| Reason a line is skipped | Meaning |
+|---|---|
+| `malformed_line` | Not a JSON object, a field is missing, or there is a field other than the three |
+| `malformed_request` | `request` is not a chat completions request |
+| `ineligible_request` | A request shadowlane does not compare, such as one asking for several choices |
+| `unreadable_stable`, `unreadable_candidate` | Not a response body with one choice and a `finish_reason` |
+| `secret` | A credential pattern in the request or in either answer |
+
+## What an imported run cannot say
+
+The report has the same schema, with `identity.mode` set to `import` and the file's digest, line count and skips under `identity.imported`. It warns about what it does not know:
+
+- **How the requests were chosen.** There is no capture funnel. shadowlane did not see the traffic, so it cannot say what is missing from the file.
+- **Latency.** Pairs carry no timings, and the latency section is empty.
+- **Cost of the two arms.** Only judge calls are priced.
+- **What the revisions really were.** They are declared, as in every run.
+
+Imported traces are stored under the route `import/<run name>`. No shadow run admits them and no replay plan selects them. Their text expires with `capture.retention.payloads` like any other payload, and `shadowlane purge` treats them the same.
+
+`import` creates a run, so it needs the connection of the user that owns the schema ([database roles](database-roles.md)).
+
+## How it was checked
+
+- An end-to-end test imports eleven lines against PostgreSQL: six are scored (ties, a judged regression, a judged improvement, a schema violation, a masked pair in the diagnostic cohort) and four are skipped for three different reasons. It checks that no candidate or stable endpoint is called, that a second import of the file is a no-op, that an import over its budget stores nothing, and that a replay plan over the same window does not pick the traces up.
+- The command was run by hand against a scripted judge: import, a second import, a different file under the same name, a file with a bad line, then `status` and the three report formats.
+
+- With a real judge: the 60 answer pairs that the [LiteLLM Lens run](comparison.md#litellm-lens) scored were imported as two runs, one of them the noise floor of the other, and judged by Phi-4-mini on llama.cpp. 38 judge calls, none failed, both runs sealed in under 10 minutes ([specs and pairs](results/lens), [reports](results/lens/import)).
+
+Not checked: a large file. The file is read into memory and written in one transaction.

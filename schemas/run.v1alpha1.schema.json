@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/ruslanpylypiuk/LLM-Shadow-Lane/schemas/run.v1alpha1.schema.json",
   "title": "shadowlane run spec",
-  "description": "The document given to `shadowlane open` or `shadowlane replay`. It is frozen with a digest when the run starts. Rules that span fields, such as a spend limit being required when prices are set, are checked by `shadowlane validate`.",
+  "description": "The document given to `shadowlane open`, `shadowlane replay` or `shadowlane import`. It is frozen with a digest when the run starts. Rules that span fields, such as a spend limit being required when prices are set, are checked by `shadowlane validate`.",
   "type": "object",
   "properties": {
     "apiVersion": {
@@ -31,9 +31,10 @@
         "mode": {
           "enum": [
             "shadow",
-            "replay"
+            "replay",
+            "import"
           ],
-          "description": "shadow evaluates captures as they arrive. replay evaluates stored captures from a window."
+          "description": "shadow evaluates captures as they arrive. replay evaluates stored captures from a window. import scores pairs another system produced, from a file, and calls no candidate."
         },
         "traffic": {
           "enum": [
@@ -81,18 +82,33 @@
           ],
           "description": "Replay only: which stored traces to run."
         },
+        "imported": {
+          "type": "object",
+          "properties": {
+            "stableRevision": {
+              "type": "string",
+              "minLength": 1,
+              "description": "What produced the stable answers in the file, as reports should name it."
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "stableRevision"
+          ],
+          "description": "Import only, and required there."
+        },
         "candidate": {
           "type": "object",
           "properties": {
             "endpoint": {
               "type": "string",
               "pattern": "^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$",
-              "description": "Alias from the deployment config's endpoints."
+              "description": "Alias from the deployment config's endpoints. Required, except for import, which takes none."
             },
             "model": {
               "type": "string",
               "minLength": 1,
-              "description": "Model name sent to the candidate server."
+              "description": "Model name sent to the candidate server. For import, the model that produced the candidate answers."
             },
             "revision": {
               "type": "string",
@@ -128,7 +144,6 @@
           },
           "additionalProperties": false,
           "required": [
-            "endpoint",
             "model",
             "revision"
           ]
@@ -202,7 +217,7 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 65536,
-              "description": "Output ceiling for each candidate call."
+              "description": "Output ceiling for each candidate call. Required, except for import, which makes no candidate call."
             },
             "maxSpendMicroUSD": {
               "type": "integer",
@@ -214,8 +229,7 @@
           "required": [
             "deadline",
             "maxMembers",
-            "requestsPerMinute",
-            "maxOutputTokens"
+            "requestsPerMinute"
           ],
           "description": "Every run is bounded. A run may be free; it may not be unbounded."
         },

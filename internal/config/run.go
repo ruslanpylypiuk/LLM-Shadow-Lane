@@ -8,7 +8,8 @@ import (
 	"time"
 )
 
-// Run is the document given to `shadowlane open` or `shadowlane replay`.
+// Run is the document given to `shadowlane open`, `shadowlane replay` or
+// `shadowlane import`.
 // It is frozen with a digest when the run starts.
 type Run struct {
 	APIVersion string      `yaml:"apiVersion" json:"apiVersion"`
@@ -25,6 +26,7 @@ type RunSpec struct {
 	Mode           string          `yaml:"mode" json:"mode"`
 	Traffic        string          `yaml:"traffic" json:"traffic"`
 	Source         *Source         `yaml:"source" json:"source,omitempty"`
+	Imported       *Imported       `yaml:"imported" json:"imported,omitempty"`
 	Candidate      Candidate       `yaml:"candidate" json:"candidate"`
 	Judge          *Judge          `yaml:"judge" json:"judge,omitempty"`
 	Limits         Limits          `yaml:"limits" json:"limits"`
@@ -44,6 +46,17 @@ type Source struct {
 	// IncludeTransformed adds traces changed by masking. They are reported as
 	// a diagnostic cohort and never enter the primary comparison.
 	IncludeTransformed bool `yaml:"includeTransformed" json:"includeTransformed,omitempty"`
+}
+
+// Imported describes pairs that another system produced. shadowlane called
+// neither model, so what answered is whatever the operator declares here.
+type Imported struct {
+	StableRevision string `yaml:"stableRevision" json:"stableRevision"`
+	// The import fills in the rest and freezes it with the spec, so a report
+	// can say how much of the file it stands for.
+	FileDigest string         `yaml:"-" json:"fileDigest,omitempty"`
+	Lines      int            `yaml:"-" json:"lines,omitempty"`
+	Skipped    map[string]int `yaml:"-" json:"skipped,omitempty"`
 }
 
 type Candidate struct {
@@ -178,14 +191,31 @@ func (r *Run) Validate() error {
 		case s.Source.Limit < 1:
 			add("spec.source.limit must be at least 1")
 		}
+	case "import":
+		if s.Source != nil {
+			add("spec.source is only valid for replay")
+		}
+		if s.Imported == nil || s.Imported.StableRevision == "" {
+			add("spec.imported.stableRevision is required for import: name what produced the stable answers")
+		}
 	default:
-		add("spec.mode must be shadow or replay")
+		add("spec.mode must be shadow, replay or import")
+	}
+	if s.Imported != nil && s.Mode != "import" {
+		add("spec.imported is only valid for import")
 	}
 	if s.Traffic != "real" && s.Traffic != "synthetic" && s.Traffic != "fixture" {
 		add("spec.traffic must be real, synthetic or fixture")
 	}
 	c := s.Candidate
-	if !aliasRE.MatchString(c.Endpoint) || c.Model == "" || c.Revision == "" {
+	switch {
+	case s.Mode == "import":
+		// An imported run calls no candidate, so an endpoint or a treatment
+		// here would describe something that did not happen.
+		if c.Endpoint != "" || c.Treatment != (Treatment{}) || c.Model == "" || c.Revision == "" {
+			add("spec.candidate: import needs model and revision, and takes no endpoint or treatment")
+		}
+	case !aliasRE.MatchString(c.Endpoint) || c.Model == "" || c.Revision == "":
 		add("spec.candidate: endpoint alias, model and revision are required")
 	}
 	if j := s.Judge; j != nil {
@@ -209,7 +239,12 @@ func (r *Run) Validate() error {
 	if l.RequestsPerMinute < 1 {
 		add("spec.limits.requestsPerMinute must be at least 1")
 	}
-	if l.MaxOutputTokens < 1 || l.MaxOutputTokens > 65536 {
+	switch {
+	case s.Mode == "import":
+		if l.MaxOutputTokens != 0 {
+			add("spec.limits.maxOutputTokens limits candidate calls, and import makes none")
+		}
+	case l.MaxOutputTokens < 1 || l.MaxOutputTokens > 65536:
 		add("spec.limits.maxOutputTokens must be 1..65536")
 	}
 	if l.MaxSpendMicroUSD < 0 {
@@ -222,6 +257,9 @@ func (r *Run) Validate() error {
 		if p.InputUSDPerMTok < 0 || p.OutputUSDPerMTok < 0 {
 			add("spec.prices.%s must not be negative", name)
 		}
+	}
+	if s.Mode == "import" && (s.Prices.Stable != (Price{}) || s.Prices.Candidate != (Price{})) {
+		add("spec.prices: import prices only the judge, since it makes no other call")
 	}
 	paid := s.Prices.Candidate != (Price{}) || s.Prices.Judge != (Price{})
 	if paid && l.MaxSpendMicroUSD == 0 {

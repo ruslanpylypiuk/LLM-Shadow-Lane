@@ -183,22 +183,16 @@ func (s *Store) Runs(ctx context.Context) ([]*Run, error) {
 	return out, rows.Err()
 }
 
-// CreateRun inserts a run. A shadow run starts open and empty. A replay run
-// gets its whole membership and work in the same transaction and starts
-// closed: nothing can be admitted to it later.
+// insertRun adds the run row. A shadow run starts open. Every other run has
+// its whole membership from the start and is created closed: nothing can be
+// admitted to it later.
 //
-// Creating a run whose name exists returns the existing run if its spec and
-// manifest digests match, so opening a run or applying a plan twice is
-// harmless.
-func (s *Store) CreateRun(ctx context.Context, r *Run, members []ReplayMember) (*Run, error) {
-	tx, err := s.pool.Begin(ctx)
-	if err != nil {
-		return nil, err
-	}
-	defer tx.Rollback(ctx) //nolint:errcheck
+// When a run with the name exists, insertRun returns it if its spec and
+// manifest digests match, so creating a run twice is harmless.
+func insertRun(ctx context.Context, tx pgx.Tx, r *Run, admitted int) (existing *Run, err error) {
 	status := "open"
 	var closedAt *time.Time
-	if r.Mode == "replay" {
+	if r.Mode != "shadow" {
 		status = "closed"
 		now := time.Now()
 		closedAt = &now
@@ -207,21 +201,32 @@ func (s *Store) CreateRun(ctx context.Context, r *Run, members []ReplayMember) (
 		policy_revision, route, deadline, closed_at, max_members, admitted, budget_micro_usd)
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) ON CONFLICT (name) DO NOTHING`,
 		r.ID, r.Name, r.Mode, status, string(r.Spec), r.SpecDigest, r.ManifestDigest, r.StableRevision,
-		r.PolicyRevision, r.Route, r.Deadline, closedAt, r.MaxMembers, len(members), r.Budget)
+		r.PolicyRevision, r.Route, r.Deadline, closedAt, r.MaxMembers, admitted, r.Budget)
+	if err != nil || tag.RowsAffected() == 1 {
+		return nil, err
+	}
+	existing, err = scanRun(tx.QueryRow(ctx, `SELECT `+runCols+` FROM runs r WHERE r.name = $1`, r.Name))
 	if err != nil {
 		return nil, err
 	}
-	if tag.RowsAffected() == 0 {
-		existing, err := scanRun(tx.QueryRow(ctx, `SELECT `+runCols+` FROM runs r WHERE r.name = $1`, r.Name))
-		if err != nil {
-			return nil, err
-		}
-		same := existing.SpecDigest == r.SpecDigest && (existing.ManifestDigest == nil) == (r.ManifestDigest == nil) &&
-			(r.ManifestDigest == nil || *existing.ManifestDigest == *r.ManifestDigest)
-		if !same {
-			return nil, fmt.Errorf("%w: a different run named %q already exists", ErrState, r.Name)
-		}
-		return existing, nil
+	same := existing.SpecDigest == r.SpecDigest && (existing.ManifestDigest == nil) == (r.ManifestDigest == nil) &&
+		(r.ManifestDigest == nil || *existing.ManifestDigest == *r.ManifestDigest)
+	if !same {
+		return nil, fmt.Errorf("%w: a different run named %q already exists", ErrState, r.Name)
+	}
+	return existing, nil
+}
+
+// CreateRun inserts a shadow run, or a replay run with its members and work
+// in the same transaction.
+func (s *Store) CreateRun(ctx context.Context, r *Run, members []ReplayMember) (*Run, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if existing, err := insertRun(ctx, tx, r, len(members)); err != nil || existing != nil {
+		return existing, err
 	}
 	if len(members) > 0 {
 		rows := make([][]any, len(members))
@@ -235,6 +240,54 @@ func (s *Store) CreateRun(ctx context.Context, r *Run, members []ReplayMember) (
 		}
 		if _, err := tx.CopyFrom(ctx, pgx.Identifier{"work"}, []string{"run_id", "trace_id"}, pgx.CopyFromRows(work)); err != nil {
 			return nil, err
+		}
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return s.Run(ctx, r.Name)
+}
+
+// ImportRun creates a run from pairs another system produced: the traces,
+// the members, their candidate answers and their work, in one transaction.
+// The traces are written directly and not through the capture function, so
+// no open shadow run admits them.
+func (s *Store) ImportRun(ctx context.Context, r *Run, pairs []ImportedPair) (*Run, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if existing, err := insertRun(ctx, tx, r, len(pairs)); err != nil || existing != nil {
+		return existing, err
+	}
+	n := len(pairs)
+	traces, payloads, members, work, answers := make([][]any, n), make([][]any, n), make([][]any, n), make([][]any, n), make([][]any, n)
+	for i, p := range pairs {
+		t := p.Trace
+		traces[i] = []any{t.ID, t.CapturedAt, t.ExpiresAt, t.Route, t.StableRevision, t.PolicyRevision, t.Model, t.Stream,
+			t.Fidelity, t.SizeBucket, t.HasTools, t.RequestBytes, t.InputDigest, t.FirstByteMs, t.TTFTMs, t.TotalMs,
+			t.PromptTokens, t.CompletionTokens}
+		payloads[i] = []any{t.ID, t.ExpiresAt, string(t.Request), string(t.Answer)}
+		members[i] = []any{r.ID, t.ID, p.Ordinal, p.Cohort}
+		work[i] = []any{r.ID, t.ID}
+		answers[i] = []any{r.ID, t.ID, "ok", string(p.Answer.Answer), p.Answer.PromptTokens, p.Answer.CompletionTokens}
+	}
+	for _, c := range []struct {
+		table string
+		cols  []string
+		rows  [][]any
+	}{
+		{"traces", []string{"id", "captured_at", "expires_at", "route", "stable_revision", "policy_revision", "model", "stream",
+			"fidelity", "size_bucket", "has_tools", "request_bytes", "input_digest", "first_byte_ms", "ttft_ms", "total_ms",
+			"prompt_tokens", "completion_tokens"}, traces},
+		{"trace_payloads", []string{"trace_id", "expires_at", "request", "answer"}, payloads},
+		{"run_members", []string{"run_id", "trace_id", "ordinal", "cohort"}, members},
+		{"work", []string{"run_id", "trace_id"}, work},
+		{"answers", []string{"run_id", "trace_id", "status", "answer", "prompt_tokens", "completion_tokens"}, answers},
+	} {
+		if _, err := tx.CopyFrom(ctx, pgx.Identifier{c.table}, c.cols, pgx.CopyFromRows(c.rows)); err != nil {
+			return nil, fmt.Errorf("%s: %w", c.table, err)
 		}
 	}
 	if err := tx.Commit(ctx); err != nil {
@@ -322,7 +375,9 @@ func (s *Store) Sweep(ctx context.Context) error {
 	return tx.Commit(ctx)
 }
 
-// Candidates lists traces eligible for a replay plan.
+// Candidates lists traces eligible for a replay plan. Imported traces are
+// never eligible: they carry no timings, and the stable arm of a replay is
+// the recorded timing.
 func (s *Store) Candidates(ctx context.Context, q TraceQuery) ([]TraceMeta, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT t.id::text, t.input_digest, t.fidelity, t.size_bucket, t.request_bytes, octet_length(p.answer), p.expires_at
@@ -330,6 +385,7 @@ func (s *Store) Candidates(ctx context.Context, q TraceQuery) ([]TraceMeta, erro
 		WHERE t.captured_at >= $1 AND t.captured_at < $2
 		  AND t.stable_revision = $3 AND t.policy_revision = $4
 		  AND ($5 = '' OR t.route = $5)
+		  AND t.route NOT LIKE 'import/%'
 		  AND ($6::boolean IS NULL OR t.stream = $6)
 		  AND (t.fidelity = 'exact' OR $7)
 		  AND p.expires_at > now() + $8::interval

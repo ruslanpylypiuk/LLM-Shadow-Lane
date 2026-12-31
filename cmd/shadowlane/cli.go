@@ -108,7 +108,7 @@ func runOpen(ctx context.Context, args []string) error {
 		return err
 	}
 	if r.Spec.Mode != "shadow" {
-		return errors.New("open starts shadow runs; use replay for a replay run")
+		return errors.New("open starts shadow runs; use replay or import for the other modes")
 	}
 	if !cfg.Capture.Enabled {
 		return errors.New("capture is disabled in the deployment config, so a shadow run would admit nothing")
@@ -230,6 +230,60 @@ func runReplay(ctx context.Context, args []string) error {
 	}
 	fmt.Fprintf(out, "plan              %s\n", m.Digest)
 	return nil
+}
+
+func runImport(ctx context.Context, args []string) error {
+	c := newFlags("import")
+	var (
+		runFile = c.fs.String("f", "", "run spec with mode: import")
+		pairs   = c.fs.String("pairs", "", "JSONL file with one {request, stable, candidate} object per line")
+	)
+	if err := c.fs.Parse(args); err != nil {
+		return err
+	}
+	cfg, err := c.loadConfig()
+	if err != nil {
+		return err
+	}
+	r, err := loadRun(*runFile)
+	if err != nil {
+		return err
+	}
+	data, err := readFile(*pairs)
+	if err != nil {
+		return err
+	}
+	st, err := c.open(ctx, 2)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	run, res, err := plan.Import(ctx, st, cfg, r, data)
+	if res != nil {
+		for _, s := range res.Skipped {
+			fmt.Fprintf(os.Stderr, "line %d skipped: %s\n", s.Line, s.Reason)
+		}
+	}
+	if err != nil {
+		return err
+	}
+	if res == nil {
+		fmt.Printf("run %s already holds this file: %d members, nothing was added\n", run.Name, run.Admitted)
+		return nil
+	}
+	fmt.Printf("lines             %d\nimported          %d (%d primary, %d diagnostic)\nskipped           %d\n",
+		res.Lines, run.Admitted, res.Primary, res.Diagnostic, len(res.Skipped))
+	fmt.Printf("expected calls    0 candidate, at most %d judge\nworst-case spend  %d micro-USD of %d allowed\n",
+		judgeCalls(r, run.Admitted), res.WorstCaseMicroUSD, r.Spec.Limits.MaxSpendMicroUSD)
+	fmt.Printf("run %s is %s and waits for a worker: shadowlane status --wait 1h %s\n", run.Name, run.Status, run.Name)
+	return nil
+}
+
+func judgeCalls(r *config.Run, members int) int {
+	if r.Spec.Judge == nil {
+		return 0
+	}
+	return 2 * members
 }
 
 func runStatus(ctx context.Context, args []string) error {

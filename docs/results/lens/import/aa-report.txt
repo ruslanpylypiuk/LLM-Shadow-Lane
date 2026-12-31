@@ -1,0 +1,14 @@
+run          lens-aa (import, complete, synthetic traffic)
+compared     stable qwen2.5-1.5b-instruct-q8_0  vs  candidate qwen2.5-1.5b-instruct-q8_0 (qwen2.5-1.5b-instruct)
+regressions  1 / 28 evaluated = 3.6% (95% CI 0.6% to 17.7%)
+coverage     100.0% of 28 selected · sensitivity range 3.6% to 3.6%
+outcomes     0 improvements · 27 ties · 0 unresolved · 0 candidate failures · 0 not run · 0 pending
+diagnostic   2 masked requests, outside the headline: 0 regressions · 0 improvements · 2 ties
+why          incorrect 1
+direction    1 worse vs 0 better, p = 1.000 (exact two-sided binomial, ties dropped)
+judge        1 pairs · order agreement 100.0% · swap disagreements 0 · first-position rate 50.0%
+spend        candidate $0.0000 · judge $0.0000 · unknown $0.0000 · budget $0.0000
+warning      The pairs were imported from a file: shadowlane did not see the traffic and cannot say how the requests were chosen or which are missing.
+warning      Generated requests against real models: this report describes these models on this workload, not on anyone's production traffic.
+warning      The judge has no calibration for this rubric and golden set: judged outcomes are uncalibrated.
+warning      No A/A run was declared, so the noise floor of this pipeline was not measured.
