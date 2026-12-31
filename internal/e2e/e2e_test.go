@@ -147,6 +147,7 @@ type world struct {
 	// and closing runs, planning replays. The proxy, the worker and the
 	// reports use the scoped roles, as a deployment should.
 	st       *store.Store
+	db       *url.URL
 	capture  *store.Store
 	worker   *store.Store
 	reader   *store.Store
@@ -154,6 +155,7 @@ type world struct {
 	counters *funnel.Counters
 	proxy    *httptest.Server
 	stable   *fixture.Server
+	faulty   *fixture.Server
 	tripwire *fixture.Server
 	cases    []fixture.Case
 	bootID   string
@@ -191,14 +193,14 @@ func serve(t *testing.T, h http.Handler) string {
 func newWorld(t *testing.T, faults map[string]fixture.Fault) *world {
 	t.Helper()
 	st, db := newDB(t)
-	w := &world{t: t, st: st, counters: &funnel.Counters{}, cases: fixture.Corpus(corpusSeed, 40),
+	w := &world{t: t, st: st, db: db, counters: &funnel.Counters{}, cases: fixture.Corpus(corpusSeed, 40),
 		bootID: store.NewID(), started: time.Now(), spans: tracetest.NewSpanRecorder()}
 	w.capture, w.worker, w.reader = scoped(t, db, "capture"), scoped(t, db, "worker"), scoped(t, db, "report")
 	w.tracer = telemetry.Tracer(telemetry.NewProvider(sdktrace.WithSpanProcessor(w.spans)), "test")
 	w.tripwire = fixture.NewServer(fixture.Options{Profile: "tripwire"})
 	tripURL := serve(t, w.tripwire)
 	w.stable = fixture.NewServer(fixture.Options{Profile: "model", Cases: w.cases, TokenInterval: time.Millisecond})
-	faulty := fixture.NewServer(fixture.Options{Profile: "model", Cases: w.cases, Faults: faults, TripwireURL: tripURL, TTFT: 3 * time.Millisecond})
+	w.faulty = fixture.NewServer(fixture.Options{Profile: "model", Cases: w.cases, Faults: faults, TripwireURL: tripURL, TTFT: 3 * time.Millisecond})
 	fixed := fixture.NewServer(fixture.Options{Profile: "model", Cases: w.cases})
 	judge := fixture.NewServer(fixture.Options{Profile: "judge", Cases: fixture.Corpus(corpusSeed, 400)})
 	cfg, err := config.Parse([]byte(fmt.Sprintf(`
@@ -211,7 +213,7 @@ endpoints:
   faulty: {baseURL: %q, timeout: 1s}
   fixed: {baseURL: %q}
   judge: {baseURL: %q}
-`, serve(t, w.stable), serve(t, faulty), serve(t, peak(fixed, &w.fixedPeak)), serve(t, judge))))
+`, serve(t, w.stable), serve(t, w.faulty), serve(t, peak(fixed, &w.fixedPeak)), serve(t, judge))))
 	if err != nil {
 		t.Fatal(err)
 	}
