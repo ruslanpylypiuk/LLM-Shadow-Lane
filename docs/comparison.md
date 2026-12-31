@@ -1,11 +1,11 @@
 # Hands-on comparison
 
-The README and the plan compare shadowlane with [EvalShift](https://github.com/evalshift/evalshift-cli) and [LiteLLM Lens](https://docs.litellm.ai/docs/proxy/lens/model-optimizations) from their documentation. This page records what happened when one of them was run, on 30 December 2026.
+The README and the plan compare shadowlane with [EvalShift](https://github.com/evalshift/evalshift-cli) and [LiteLLM Lens](https://docs.litellm.ai/docs/proxy/lens/model-optimizations) from their documentation. This page records what happened when both were run, on 30 and 31 December 2026.
 
 - **EvalShift was installed and run** on the same two models, the same judge and 40 of the same requests as shadowlane's [recorded CPU run](../README.md#what-is-built-and-what-is-not).
-- **Lens was not run.** Its documentation and source were read. What that showed, and what running it would take, is at the end.
+- **Lens was installed and run** in Shadow mode on the same 40 requests, with the same two models and the same judge behind a LiteLLM gateway.
 
-Everything below about EvalShift comes from one afternoon with version 1.8.1 on a small shared VM. It is a first impression of a tool its authors know far better, and the numbers come from 40 requests.
+Everything below comes from one afternoon with EvalShift 1.8.1 and one evening with Lens 0.15.0 on a small shared VM. These are first impressions of tools their authors know far better, and the numbers come from 40 requests.
 
 ## EvalShift
 
@@ -100,19 +100,91 @@ For offline comparison of two models on a fixed suite, EvalShift does more than 
 
 ## LiteLLM Lens
 
-Not run. Read on 30 December 2026: the [model optimizations](https://docs.litellm.ai/docs/proxy/lens/model-optimizations) page, the Lens overview and the gateway connection page, and the source of [BerriAI/lens](https://github.com/BerriAI/lens) at commit `929a339` (version 0.15.0).
+### Setup
 
-| Question | What the docs and the source say |
+Lens is a separate service (MIT, and its docs call it a Beta) that stores agent traces in its own ClickHouse. Model comparison is one of its features. Version 0.15.0 was run from its `deploy/lens/compose.yaml`.
+
+| | |
 |---|---|
-| Licence and status | MIT outside an `enterprise/` directory, and the repository has no such directory. The docs call Lens a Beta |
-| What it is | A separate service with its own ClickHouse, standalone or connected to a LiteLLM gateway. Tracing and analysis come first, and model comparison is one feature |
-| Capture | The application records the full request as a `lens.replay.request` attribute on the final model span of its trace. Capture is by instrumentation, not by the gateway alone |
-| Shadow mode | After a sampled trace completes, Lens sends its final recorded model request to the candidates through the gateway. The user keeps the original answer |
-| Judge | An LLM judge with a rubric scores each answer on its own, out of 10. The request to the judge carries one output (`optimizations/gateway.rs`), so it is not a pairwise comparison and there are no two orders to swap |
-| Statistics | A recommendation needs at least 30 scored observations and a 95% normal-approximation lower bound on the paired score difference within a chosen tolerance |
-| Output | A table of runs, scores, cost, latency and savings, a side-by-side view per case, and CSV export. No CI gate is described |
-| Not stated in the docs | How streaming requests are handled, any masking of personal data, retention |
+| Lens | `ghcr.io/berriai/lens:0.15.0` with ClickHouse 26.9.6.6, standalone. `docker compose up --wait` took 96 seconds including the image pulls |
+| Gateway | LiteLLM 1.116.0 in a container, with no database, and four model names in [`litellm.yaml`](results/lens/litellm.yaml) |
+| Baseline | `qwen-q8`: Qwen2.5-1.5B-Instruct Q8_0 on llama.cpp |
+| Candidates | `qwen-q4`: the same model at Q4_K_M. `qwen-q8-again`: the baseline's own server under a second name, as an A/A arm |
+| Judge | `phi-judge`: Phi-4-mini-instruct Q4_K_M, with the default rubric from the Lens UI's code |
+| Requests | The 40 requests of the EvalShift run, sent at temperature 0 as EvalShift sends them: 30 with plain-text answers as agent `sl-text`, 10 that offer tools as agent `sl-tools` |
+| Comparisons | Two, in Shadow mode, with 100% of traffic and every answer judged |
 
-Running it needs the Lens service and ClickHouse, a LiteLLM gateway with its database, an application instrumented to write the replay attribute, and a comparison created through the admin interface. That was not attempted on this VM. Until it is, everything shadowlane says about Lens is second-hand.
+At the end of the run the stack held about 150 MB for Lens, 580 MB for ClickHouse and 840 MB for the gateway.
 
-Two differences are visible without running it. Lens needs the application to emit traces with the request attached, where shadowlane copies the request at the proxy. And Lens scores answers one at a time on a scale, where shadowlane and EvalShift compare two answers directly.
+What it took beyond `docker compose up`:
+
+- **A gateway.** Lens replays and judges through a LiteLLM gateway. Two lines in its `.env` (`LENS_GATEWAY_API_BASE`, `LENS_GATEWAY_API_KEY`) and a restart were enough. Each model in the gateway config was given `mode: chat`, because Lens keeps only the models the gateway reports as chat models.
+- **An instrumented application.** Lens replays the request it finds in a `lens.replay.request` attribute on the final model span of a trace. Nothing at the gateway records it. A short script stood in for the application: it asks the baseline through the gateway and exports two spans per request over OTLP ([`agent.py`](results/lens/agent.py)).
+- **A comparison.** Created with one call to the admin API. The request body was taken from the repository's tests, since the docs describe the UI. The UI was not opened in this run.
+
+### What it reported
+
+The 40 baseline calls took about 6 minutes. Lens made 80 replay calls and 102 judge calls, one at a time, and the last result arrived 31 minutes after the comparisons were created. The results are the API's own JSON ([text](results/lens/sl-text.json), [tools](results/lens/sl-tools.json), [summary](results/lens/summary.txt)).
+
+**Plain-text answers, 30 requests.** Scores are out of 10.
+
+| | Baseline Q8_0 | Q4_K_M | Q8_0 again (A/A) |
+|---|---:|---:|---:|
+| Answers scored | 30 | 30 | 30 |
+| Mean score | 9.03 | 8.63 | 8.63 |
+| Answers byte-identical to the baseline's | | 12 | 29 |
+| Identical answers that got a different score | | 5 of 12 | 9 of 29 |
+| Scored better, the same, worse than the baseline | | 5, 19, 6 | 5, 21, 4 |
+| Mean paired difference | | -0.40 | -0.40 |
+| 95% lower bound of the difference | | -1.50 | -1.46 |
+| Within the tolerance of 0.2 | | no | no |
+
+**Requests that offer tools, 10 requests.**
+
+| | Baseline Q8_0 | Q4_K_M | Q8_0 again (A/A) |
+|---|---:|---:|---:|
+| Recorded answers that were tool calls | 10 | | |
+| Replays rejected: "The model did not produce a complete final answer" | | 8 | 10 |
+| Answers scored | 10 | 2 | 0 |
+| Mean score | 1.00 | 10.00 | |
+
+The "within the tolerance" row is the rule in the Lens UI's code: at least 30 paired scores, no errors on either side, a known cost, and the lower bound of the paired difference no further below zero than the tolerance. The UI's own function, run on the saved results with Node, gave the same answers as [`analyze.py`](results/lens/analyze.py). No candidate qualified in either comparison.
+
+### What the run shows about method
+
+**1. One score per answer, from one judge call.** Lens does not show the judge two answers. It asks for a score for each answer on its own, and the judge request carries no temperature, so the judge samples as its server's default says. The same model at temperature 0 gave the same bytes in 29 of 30 answers, and 9 of those 29 identical answers received a different score the second time. The answer "72" scored 10 and then 0. The answer "23" scored 10 and then 0.
+
+The result is that the candidate and the baseline's own copy got the same verdict from the same numbers: a mean difference of -0.40 and a lower bound near -1.5 against a tolerance of 0.2. Lens was right not to recommend Q4_K_M, and it would not have recommended the baseline to itself either. This is the noise floor again, in a third tool. It is mostly a statement about a 3.8-billion-parameter judge, as it was with EvalShift. A stronger judge would score more steadily. The structure would stay: nothing in a comparison says how much two scores of the same text differ unless an A/A candidate is added by hand, as here.
+
+Adding one was easy. A comparison takes up to eight candidates, so the A/A arm cost one more model name at the gateway.
+
+**2. Shadow replay compares final text answers.** It replays the last model call of a trace and expects prose back. A reply that is a tool call is rejected as incomplete, which removed 18 of the 20 tool replays. The baseline's recorded tool calls had no text, so the judge scored empty strings, 9 of 10 at zero. The two Q4_K_M replies that were scored were prose where the baseline had called a tool, and both got 10.
+
+This is the wrong test set for that mode more than a fault in it. In an agent the last model call usually is prose, and Lens has a separate full-agent mode that runs the whole agent from its SDK, which was not tried. For single-turn requests whose correct answer is a tool call, Shadow mode has nothing to say. EvalShift compared the calls field by field, and shadowlane checks them against the request's schema before its judge sees them.
+
+**3. Capture is by instrumentation.** The application has to export traces and attach the request to the right span. A team that already traces its agents has most of this. A team with an application it cannot change has none of it, and that is the case shadowlane's proxy is for. The source sends every replay with `stream: false`, so a streamed request is compared by its final text and not by its timing.
+
+**4. Cost and latency need the gateway to be connected, and a quiet machine.** The replays carried the cost the gateway returned. The baseline's recorded calls had no cost, because Lens prices them from spend records the gateway exports to it, and that export (`LITELLM_LENS_URL` with a shared service token) was not set up here. Without a baseline cost there are no savings, and without savings the UI recommends nothing, whatever the scores. The latency column put the same server at 2.7 seconds against 6.1 for the same requests, the second number measured by the stand-in application while replays were already running. Here it measured the VM.
+
+### What each tool has that the other lacks
+
+Seen in this run:
+
+| Lens | shadowlane |
+|---|---|
+| Up to eight candidates in one comparison, each replayed from the same traces | One candidate per run, and an A/A run beside it |
+| A trace store, and each result carries the trace and span it came from | A copy of the request and the response at the proxy, kept only until it expires |
+| Running in 96 seconds from one compose file, with results over an HTTP API | A proxy, a worker and PostgreSQL to deploy first |
+| Cost as the gateway reports it for each replay | Cost from prices declared in the run, reserved before each call |
+| Needs the application to export traces with the request attached | Needs no change to the application |
+| A score per answer, from one judge call | Two answers compared directly, in both orders, with disagreements counted as unresolved |
+| No measure of its own noise unless an A/A candidate is added | An A/A run, and a verdict measured against it |
+| Tool-call replies rejected in Shadow mode | Tool calls checked against the request's schema, then judged |
+
+Not tried, so not compared: the Lens UI and its side-by-side view, CSV export, Live mode with user feedback as the judge, Offline mode on a saved dataset, full-agent runs from the SDK, sampling less than all traffic, Lens inside a LiteLLM deployment with its spend export, and everything Lens does with traces besides comparing models. The docs do not say how personal data in traces is masked or how long payloads are kept, and this run did not find out.
+
+### Which one to use
+
+- You already run a LiteLLM gateway and trace your agents: **Lens**. The comparison is a feature of tooling you have, several candidates fit in one run, and each result links to its trace.
+- You cannot change the application, or the answers that matter are tool calls or streams: **shadowlane's proxy** records the request without instrumentation and compares what came back.
+- Either way, add the baseline as its own candidate once. If it does not qualify against itself, no candidate's result means anything yet.

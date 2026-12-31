@@ -511,7 +511,7 @@ Each item should link to a command and a measured result in the README. Only env
 ## 18. Not verified
 
 - Anything about performance, sizing, schedule or cost. No code exists.
-- LiteLLM Lens and EvalShift were read as documentation only. The Lens licence, its judging method and its behaviour with streaming were not checked.
+- LiteLLM Lens and EvalShift were read as documentation only. The Lens licence, its judging method and its behaviour with streaming were not checked. Both have since been run, and [docs/comparison.md](docs/comparison.md) records the results.
 - TrueFoundry and Portkey shadow features, beyond the pages cited.
 - The Envoy AI Gateway issue page resolved under a different repository name when fetched; its identity is unconfirmed.
 - llama.cpp server behaviour for stream usage chunks and tool-call deltas; the demo model files, their licences and their CPU runtime in kind.
