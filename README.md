@@ -214,9 +214,10 @@ shadowlane report --run my-run --exit-code  # 0 pass, 1 fail, 2 inconclusive
 shadowlane replay -f replay.yaml --dry-run  # prints a plan digest and the worst-case spend
 shadowlane replay -f replay.yaml --plan sha256:...
 shadowlane import -f import.yaml --pairs pairs.jsonl   # score pairs another system produced
+shadowlane rescore -f rescore.yaml          # score a sealed run's stored answers again with another judge
 ```
 
-Run specs are in [examples/runs](examples/runs). A team that already has both answers to each request can skip the proxy: [docs/import.md](docs/import.md). The CLI runs anywhere it can reach the database as the user that owns the schema. In the demo it runs inside the worker pod.
+Run specs are in [examples/runs](examples/runs). A team that already has both answers to each request can skip the proxy: [docs/import.md](docs/import.md). A sealed run can be scored again with a better judge, without calling either model again: [docs/rescore.md](docs/rescore.md). The CLI runs anywhere it can reach the database as the user that owns the schema. In the demo it runs inside the worker pod.
 
 The proxy and the worker do not need the rights of the user that owns the schema. `migrate` keeps a capture role that can call two functions and read nothing, and a worker role that cannot create a run or raise a budget. Give each pod its own Secret with `database.proxyExistingSecret` and `database.workerExistingSecret` ([docs/database-roles.md](docs/database-roles.md)).
 
@@ -280,6 +281,7 @@ The report shows what it does not know. It has a capture funnel by request size 
 - [x] **EvalShift, hands-on.** Run on the same two models, judge and 40 of the same requests. It needs no infrastructure for a first result and scores tool calls in more detail. It pins the temperature and asks its judge once per pair. Of the 12 pairs its judge decided, 2 kept their verdict when shadowlane asked the same judge in both orders ([docs/comparison.md](docs/comparison.md))
 - [x] **LiteLLM Lens, hands-on.** Version 0.15.0 run in Shadow mode behind a LiteLLM gateway on the same 40 requests. It was up in 96 seconds and takes several candidates in one comparison. It needs the application to export traces with the request attached, and its judge scores each answer on its own: 9 of 29 byte-identical answers got a different score the second time, and the baseline did not qualify against itself ([docs/comparison.md](docs/comparison.md#litellm-lens))
 - [x] **Import of pairs.** `shadowlane import` scores answer pairs another system produced, from a JSONL file, with the same checks, judge and report and no call to either model. Tested end to end, and run with a real judge on the 60 pairs Lens scored. Not tried on a large file ([docs/import.md](docs/import.md))
+- [x] **Re-scoring.** `shadowlane rescore` scores the stored answers of a sealed run again with another judge, rubric or seed, as a new run, with no call to either model. Tested end to end on a sealed import and a sealed replay, including a failed answer, a missing one and the replay's latency carrying over, and run by hand against scripted judges. Not yet run with a stronger real judge on the CPU demo's runs, and not tried on a shadow run or a large run ([docs/rescore.md](docs/rescore.md))
 - [x] **OpenTelemetry spans.** Optional, over OTLP. A capture span links to the caller's span, and a worker's spans link to the capture span, so serving traces gain nothing. Tested end to end with a recorder and against a local OTLP receiver. Not yet looked at in a tracing backend
 - [x] **A Grafana dashboard.** Capture funnel, losses, outcomes, call latency and queue delay, shipped by the chart as a ConfigMap. Checked against a local Prometheus and Grafana, not through the sidecar in a cluster
 - [x] **Terraform module, Terragrunt stack for AWS, Argo CD application.** A private encrypted RDS PostgreSQL next to an existing EKS cluster, an example stack with VPC and EKS, and an `Application` manifest. Validated in CI. Never planned or applied against an AWS account
@@ -315,6 +317,7 @@ Shadow Lane does not serve candidate answers, shift traffic or promote anything.
 | [Observability](docs/observability.md) | The Prometheus metrics, the Grafana dashboard, the OpenTelemetry spans and their attributes, and how to turn tracing on |
 | [Hands-on comparison](docs/comparison.md) | EvalShift and LiteLLM Lens run on the same models and requests, with their outputs in [docs/results/evalshift](docs/results/evalshift) and [docs/results/lens](docs/results/lens) |
 | [Importing pairs](docs/import.md) | Scoring answer pairs from another system: the file format, the run spec, what is sanitized and what such a report cannot say |
+| [Re-scoring a run](docs/rescore.md) | Scoring a sealed run's stored answers again with another judge: the run spec, what is copied, what the report says and how late it can be done |
 | [Database roles](docs/database-roles.md) | What the proxy, the worker and a reader may do in PostgreSQL, how to create their users, and what was checked |
 | [Retention](docs/retention.md) | What is kept for how long, how a payload expires, what the cleanup job does, and the upgrade to partitions |
 | [Releasing](docs/releasing.md) | What a version tag publishes, how to cut a release and how to verify one |

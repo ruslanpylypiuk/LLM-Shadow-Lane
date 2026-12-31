@@ -1,0 +1,33 @@
+# Scores the stored answers of the CPU demo's shadow run again with another
+# judge: `shadowlane rescore -f rescore.yaml`. Neither model is called. The
+# candidate, the traffic and the stable and candidate prices come from
+# cpu-shadow, so this file says only what to score with.
+apiVersion: shadowlane.dev/v1alpha1
+kind: Run
+metadata:
+  name: cpu-shadow-rescored
+spec:
+  mode: rescore
+  rescored:
+    run: cpu-shadow
+  # An alias from the deployment config. Point it at the stronger judge
+  # before a worker picks the run up, and name that model here.
+  judge:
+    endpoint: judge
+    model: qwen2.5-7b-instruct-q4_k_m
+    maxOutputTokens: 64
+    structuredOutput: true
+  limits:
+    deadline: 6h
+    maxMembers: 1000
+    requestsPerMinute: 600
+  prices: {revision: self-hosted}
+  seed: 42
+  # The A/A run scored again by the same judge: a floor measured with the
+  # old judge says nothing about the new one.
+  noiseFloorRun: cpu-aa-rescored
+  advisoryPolicy:
+    maxRegressionRate: 0.05
+    relativeToNoiseFloor: true
+    minCoverage: 0.90
+    minJudgeAgreement: 0.80
