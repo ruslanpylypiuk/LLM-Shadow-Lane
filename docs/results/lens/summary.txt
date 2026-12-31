@@ -1,0 +1,49 @@
+agent sl-text  mode shadow  status completed  tolerance 0.2
+
+qwen-q8: 30 results, 30 scored, mean score 9.03
+  scores: {0.0: 1, 5.0: 2, 7.5: 2, 8.0: 2, 10.0: 23}
+  cost known for 0 of 30  mean duration ms 6092
+
+qwen-q4: 30 results, 30 scored, mean score 8.63
+  scores: {0.0: 3, 7.0: 1, 7.5: 2, 9.0: 3, 10.0: 21}
+  cost known for 30 of 30  mean duration ms 2383
+  answers identical to the baseline's: 12 of 30
+  identical answers that got a different score: 5 of 12
+  paired scores: 30  better 5  same 19  worse 6
+  mean difference -0.40  lower bound -1.50
+  qualifies by the UI rule: False  (errors: False, cost known: True, at least 30 paired scores: True)
+
+qwen-q8-again: 30 results, 30 scored, mean score 8.63
+  scores: {0.0: 3, 5.0: 1, 6.0: 1, 9.0: 2, 10.0: 23}
+  cost known for 30 of 30  mean duration ms 2666
+  answers identical to the baseline's: 29 of 30
+  identical answers that got a different score: 9 of 29
+  paired scores: 30  better 5  same 21  worse 4
+  mean difference -0.40  lower bound -1.46
+  qualifies by the UI rule: False  (errors: False, cost known: True, at least 30 paired scores: True)
+
+agent sl-tools  mode shadow  status completed  tolerance 0.2
+
+qwen-q8: 10 results, 10 scored, mean score 1.00
+  scores: {0.0: 9, 10.0: 1}
+  cost known for 0 of 10  mean duration ms 16366
+
+qwen-q4: 10 results, 2 scored, mean score 10.00
+  scores: {10.0: 2}
+  cost known for 10 of 10  mean duration ms 12395
+  8 x The model did not produce a complete final answer
+  answers identical to the baseline's: 0 of 10
+  identical answers that got a different score: 0 of 0
+  paired scores: 2  better 1  same 1  worse 0
+  mean difference +5.00  lower bound -inf
+  qualifies by the UI rule: False  (errors: True, cost known: True, at least 30 paired scores: False)
+
+qwen-q8-again: 10 results, 0 scored, mean score nan
+  scores: {}
+  cost known for 10 of 10  mean duration ms 7042
+  10 x The model did not produce a complete final answer
+  answers identical to the baseline's: 0 of 10
+  identical answers that got a different score: 0 of 0
+  paired scores: 0  better 0  same 0  worse 0
+  mean difference +nan  lower bound +nan
+  qualifies by the UI rule: False  (errors: True, cost known: True, at least 30 paired scores: False)
