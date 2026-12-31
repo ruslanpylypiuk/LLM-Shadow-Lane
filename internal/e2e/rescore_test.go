@@ -1,21 +1,26 @@
 package e2e
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/santhosh-tekuri/jsonschema/v6"
 
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/chat"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/config"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/fixture"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/funnel"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/plan"
+	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/report"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/store"
 )
 
@@ -74,6 +79,31 @@ func candidateAttempts(t *testing.T, st *store.Store, runID string) int {
 		}
 	}
 	return n
+}
+
+// pages renders a report as JSON, checked against the report schema, and as
+// HTML.
+func pages(t *testing.T, r *report.Report) (js, page string) {
+	t.Helper()
+	var j, h bytes.Buffer
+	if err := r.JSON(&j); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.HTML(&h, false); err != nil {
+		t.Fatal(err)
+	}
+	schema, err := jsonschema.NewCompiler().Compile("../../schemas/report.v1.schema.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := jsonschema.UnmarshalJSON(bytes.NewReader(j.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := schema.Validate(doc); err != nil {
+		t.Fatalf("the report of %s does not match the schema: %v", r.Identity.Name, err)
+	}
+	return j.String(), h.String()
 }
 
 // A sealed import is scored again by a judge that answers differently. The
@@ -158,6 +188,42 @@ func TestRescoreOfAnImport(t *testing.T) {
 	}
 	if n := candidateAttempts(t, w.st, run.ID); n != 0 || w.stable.ChatRequests() != 0 || w.faulty.ChatRequests() != 0 || w.fixedPeak.Load() != 0 {
 		t.Fatalf("a model was called: %d candidate attempts, stable %d, faulty %d", n, w.stable.ChatRequests(), w.faulty.ChatRequests())
+	}
+
+	r := buildReport(t, w.reader, "rescore-1", false)
+	id := r.Identity
+	if id.Mode != "rescore" || id.Rescored == nil || id.Rescored.Run != "source" || id.Rescored.RunID != src.ID || id.Rescored.Mode != "import" ||
+		id.Rescored.SpecDigest != src.SpecDigest || id.Imported == nil || id.Stable.Revision != "fixture-stable" ||
+		id.Candidate.Revision != "other-system-candidate" || r.Provenance.Traffic != "fixture" {
+		t.Fatalf("identity = %+v, rescored = %+v", id, id.Rescored)
+	}
+	if o := r.Evidence.Outcomes; o.Selected != 4 || o.Reasons["unresolved/judge_abstained"] != 2 || o.Pending != 0 || r.Validity.State != "complete" {
+		t.Fatalf("outcomes = %+v, state %s", o, r.Validity.State)
+	}
+	if f := r.Evidence.Funnel; f.Available || f.Note != "The pairs were imported, so there is no capture funnel." {
+		t.Fatalf("funnel = %+v", f)
+	}
+	warnings := strings.Join(r.Validity.Warnings, "\n")
+	for _, want := range []string{`This run scored the answers of run "source" again and called neither model.`, "imported from a file"} {
+		if !strings.Contains(warnings, want) {
+			t.Fatalf("no warning with %q in:\n%s", want, warnings)
+		}
+	}
+	if c := r.Evidence.Cost; c.CandidateSpentMicroUSD != 0 || c.JudgeSpentMicroUSD == 0 {
+		t.Fatalf("cost = %+v", c)
+	}
+	js, page := pages(t, r)
+	var doc struct {
+		Identity struct {
+			Rescored struct{ Run string }
+		}
+	}
+	if err := json.Unmarshal([]byte(js), &doc); err != nil || doc.Identity.Rescored.Run != "source" {
+		t.Fatalf("the JSON report has identity.rescored.run %q (%v)", doc.Identity.Rescored.Run, err)
+	}
+	if !strings.Contains(page, "This run scored the answers of import run <code>source</code> again.") ||
+		!strings.Contains(page, "This run took the pairs from run <code>source</code>, whose spec digest is <code>"+src.SpecDigest+"</code>.") {
+		t.Fatal("the HTML report does not name the run it scored again")
 	}
 }
 
@@ -257,5 +323,36 @@ spec:
 	}
 	if n := candidateAttempts(t, w.st, run.ID); n != 0 || w.faulty.ChatRequests() != calls {
 		t.Fatalf("the source's candidate endpoint was called: %d attempts, %d requests", n, w.faulty.ChatRequests()-calls)
+	}
+
+	// The answers carry their timings, so latency is the source's, notes
+	// included. Both runs have seed 7, so the bootstrap intervals match too.
+	sr, rr := buildReport(t, w.reader, "replay-src", false), buildReport(t, w.reader, "rescore-replay", false)
+	if !reflect.DeepEqual(rr.Evidence.Latency, sr.Evidence.Latency) {
+		t.Fatalf("latency = %+v, the source's was %+v", rr.Evidence.Latency, sr.Evidence.Latency)
+	}
+	if ttft := rr.Evidence.Latency.Metrics[0]; ttft.Metric != "ttft" || ttft.Pairs == 0 || !strings.Contains(strings.Join(rr.Evidence.Latency.Notes, " "), "Stable timings are historical") {
+		t.Fatalf("latency = %+v", rr.Evidence.Latency)
+	}
+	o := rr.Evidence.Outcomes
+	if o.Selected != sr.Evidence.Outcomes.Selected || o.CandidateFailures != 1 || o.Reasons["not_run/no_stored_answer"] != 1 || o.Pending != 0 {
+		t.Fatalf("outcomes = %+v, the source's = %+v", o, sr.Evidence.Outcomes)
+	}
+	id := rr.Identity
+	if id.Rescored == nil || id.Rescored.Mode != "replay" || id.Source == nil || id.Candidate.Endpoint != "faulty" || id.Stable.Revision != src.StableRevision {
+		t.Fatalf("identity = %+v, rescored = %+v", id, id.Rescored)
+	}
+	// The source's funnel came from proxy snapshots in its window. The
+	// rescore has none of its own and does not borrow them.
+	want := `The answers come from run "replay-src", so this run has no capture funnel of its own. That run's report has it.`
+	if f := rr.Evidence.Funnel; !sr.Evidence.Funnel.Available || f.Available || f.Note != want {
+		t.Fatalf("funnel = %+v, the source's available %v", f, sr.Evidence.Funnel.Available)
+	}
+	warnings := strings.Join(rr.Validity.Warnings, "\n")
+	if !strings.Contains(warnings, `This run scored the answers of run "replay-src" again and called neither model.`) || strings.Contains(warnings, "No proxy counter snapshot") {
+		t.Fatalf("warnings:\n%s", warnings)
+	}
+	if _, page := pages(t, rr); !strings.Contains(page, "That run's spec digest is <code>"+src.SpecDigest+"</code>.") {
+		t.Fatal("the HTML report does not give the spec digest of the run it scored again")
 	}
 }

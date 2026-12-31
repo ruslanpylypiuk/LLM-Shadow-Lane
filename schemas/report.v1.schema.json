@@ -34,7 +34,8 @@
           "enum": [
             "shadow",
             "replay",
-            "import"
+            "import",
+            "rescore"
           ]
         },
         "status": {
@@ -120,6 +121,38 @@
         "cohortDigest": {
           "type": "string",
           "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "rescored": {
+          "type": "object",
+          "description": "Set when mode is rescore: the run whose stored answers this run scored again, as it was when this run was created.",
+          "properties": {
+            "run": {
+              "type": "string",
+              "minLength": 1
+            },
+            "runId": {
+              "type": "string"
+            },
+            "mode": {
+              "enum": [
+                "shadow",
+                "replay",
+                "import",
+                "rescore"
+              ]
+            },
+            "specDigest": {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            }
+          },
+          "required": [
+            "run",
+            "runId",
+            "mode",
+            "specDigest"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

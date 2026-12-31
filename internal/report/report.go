@@ -61,6 +61,9 @@ type Identity struct {
 	// Imported is set for an import run: the file the pairs came from and
 	// how many of its lines were left out.
 	Imported *config.Imported `json:"imported,omitempty"`
+	// Rescored is set for a rescore run: the run whose answers it scored
+	// again.
+	Rescored *config.Rescored `json:"rescored,omitempty"`
 }
 
 type JudgeIdentity struct {
@@ -476,7 +479,9 @@ func quantile(stable, cand []float64, p float64, seed int64) *Quantile {
 	return &Quantile{Stable: d.Stable, Candidate: d.Candidate, Delta: d.Delta, CILow: d.Lo, CIHigh: d.Hi}
 }
 
-func latency(members []store.MemberRow, seed int64, mode string) Latency {
+// latency keys its notes on where the answers came from, so a rescore keeps
+// the caveats of the run it scored again.
+func latency(members []store.MemberRow, s config.RunSpec) Latency {
 	l := Latency{
 		Interval: fmt.Sprintf("percentile bootstrap on matched pairs, %d resamples, seeded, %.0f%%", resamples, confidence*100),
 		Notes: []string{
@@ -485,10 +490,10 @@ func latency(members []store.MemberRow, seed int64, mode string) Latency {
 			"Queue time is reported separately and is not part of inference latency.",
 		},
 	}
-	switch mode {
-	case "replay":
+	switch {
+	case s.Source != nil:
 		l.Notes = append(l.Notes, "Stable timings are historical: they were recorded when the request was first served.")
-	case "import":
+	case s.Imported != nil:
 		l.Notes = []string{"The pairs were imported without timings, so latency is not compared."}
 	}
 	type series struct{ s, c []float64 }
@@ -520,8 +525,8 @@ func latency(members []store.MemberRow, seed int64, mode string) Latency {
 	for i, mt := range metrics {
 		lm := LatencyMetric{Metric: mt.name, Unit: "ms", Pairs: len(data[i].s), Missing: okAnswers - len(data[i].s)}
 		if lm.Pairs > 0 {
-			lm.P50 = quantile(data[i].s, data[i].c, 50, seed)
-			lm.P95 = quantile(data[i].s, data[i].c, 95, seed)
+			lm.P50 = quantile(data[i].s, data[i].c, 50, s.Seed)
+			lm.P95 = quantile(data[i].s, data[i].c, 95, s.Seed)
 		}
 		l.Metrics = append(l.Metrics, lm)
 	}
@@ -629,6 +634,7 @@ func Compute(in Input) (*Report, error) {
 		Identity: Identity{
 			RunID: run.ID, Name: run.Name, Mode: run.Mode, Status: run.Status, CreatedAt: run.CreatedAt,
 			ClosedAt: run.ClosedAt, SealedAt: run.SealedAt, Deadline: run.Deadline, Source: s.Source, Imported: s.Imported,
+			Rescored:   s.Rescored,
 			Stable:     Arm{Revision: run.StableRevision, RevisionStatus: "declared"},
 			Candidate:  Arm{Endpoint: s.Candidate.Endpoint, Model: s.Candidate.Model, Revision: s.Candidate.Revision, RevisionStatus: "declared"},
 			SpecDigest: run.SpecDigest, ManifestDigest: run.ManifestDigest, CohortDigest: config.Digest(ids),
@@ -667,6 +673,9 @@ func Compute(in Input) (*Report, error) {
 	if s.Source != nil {
 		from, to = s.Source.From, s.Source.To
 	}
+	if rs := s.Rescored; rs != nil {
+		warn("This run scored the answers of run %q again and called neither model.", rs.Run)
+	}
 	switch im := s.Imported; {
 	case im != nil:
 		ev.Funnel = funnelFrom(nil, from, to)
@@ -684,6 +693,9 @@ func Compute(in Input) (*Report, error) {
 		if skipped > 0 {
 			warn("%d of the file's %d lines were not imported (%s).", skipped, im.Lines, strings.Join(reasons, ", "))
 		}
+	case s.Rescored != nil:
+		ev.Funnel = funnelFrom(nil, from, to)
+		ev.Funnel.Note = fmt.Sprintf("The answers come from run %q, so this run has no capture funnel of its own. That run's report has it.", s.Rescored.Run)
 	default:
 		ev.Funnel = funnelFrom(in.Snapshots, from, to)
 		if !ev.Funnel.Available {
@@ -697,7 +709,7 @@ func Compute(in Input) (*Report, error) {
 	}
 	ev.Judge = judgeStats(in.Members)
 	ev.Strata = strata(in.Members, ev.Regression)
-	ev.Latency = latency(in.Members, s.Seed, run.Mode)
+	ev.Latency = latency(in.Members, s)
 	ev.Tokens, ev.Cost = money(in.Members, run, s.Prices)
 	seen := map[string]bool{}
 	for _, m := range in.Members {
