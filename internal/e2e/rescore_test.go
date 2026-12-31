@@ -39,15 +39,12 @@ spec:
 `, name, source, judge)
 }
 
-// addAbstainer adds a judge endpoint that abstains on every comparison, so a
-// member it judges cannot end the way the scripted judge decided it.
 func (w *world) addAbstainer() *fixture.Server {
 	j := fixture.NewServer(fixture.Options{Profile: "judge"})
 	w.cfg.Endpoints["abstainer"] = config.Endpoint{BaseURL: serve(w.t, j), Timeout: config.Duration(10 * time.Second)}
 	return j
 }
 
-// verdicts maps each member's ordinal to outcome/reason/source.
 func verdicts(t *testing.T, st *store.Store, runID string) map[int]string {
 	t.Helper()
 	rows, err := st.Members(context.Background(), runID, false)
@@ -81,8 +78,6 @@ func candidateAttempts(t *testing.T, st *store.Store, runID string) int {
 	return n
 }
 
-// pages renders a report as JSON, checked against the report schema, and as
-// HTML.
 func pages(t *testing.T, r *report.Report) (js, page string) {
 	t.Helper()
 	var j, h bytes.Buffer
@@ -116,10 +111,10 @@ func TestRescoreOfAnImport(t *testing.T) {
 	c := w.cases
 	wrong := chat.Answer{Content: "something else", FinishReason: "stop"}
 	data := []byte(strings.Join([]string{
-		pairLine(c[0], c[0].Answer, c[0].Answer), // 1: identical, a tie without the judge
-		pairLine(c[3], c[3].Answer, wrong),       // 2: the scripted judge prefers the stable answer
-		pairLine(c[6], wrong, c[6].Answer),       // 3: the scripted judge prefers the candidate's
-		pairLine(c[1], c[1].Answer, chat.Answer{Content: `{"order_id":"ORD-1"}`, FinishReason: "stop"}), // 4: breaks the request's JSON schema
+		pairLine(c[0], c[0].Answer, c[0].Answer),
+		pairLine(c[3], c[3].Answer, wrong),
+		pairLine(c[6], wrong, c[6].Answer),
+		pairLine(c[1], c[1].Answer, chat.Answer{Content: `{"order_id":"ORD-1"}`, FinishReason: "stop"}),
 	}, "\n"))
 	src, imported, err := plan.Import(ctx, w.st, w.cfg, runSpec(t, strings.Replace(importSpec, "import-1", "source", 1)), data)
 	if err != nil {
@@ -139,7 +134,6 @@ func TestRescoreOfAnImport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The judge, rubric and prices are the import's, so the worst case is too.
 	if res.Members != 4 || res.Scorable != 4 || res.WorstCaseMicroUSD != imported.WorstCaseMicroUSD || res.EarliestExpiry == nil {
 		t.Fatalf("rescored = %+v, the import's worst case was %d", res, imported.WorstCaseMicroUSD)
 	}
@@ -170,7 +164,7 @@ func TestRescoreOfAnImport(t *testing.T) {
 	}
 	after := verdicts(t, w.st, run.ID)
 	for line, want := range map[int]string{
-		1: before[1], 4: before[4], // decided by the contract checks, which do not depend on the judge
+		1: before[1], 4: before[4],
 		2: "unresolved/judge_abstained/judge", 3: "unresolved/judge_abstained/judge",
 	} {
 		if after[line] != want {
@@ -271,15 +265,16 @@ spec:
 		switch {
 		case row.Answer != nil && row.Answer.Status == "failed":
 			failed = &rows[i]
-		case missing == nil && row.Cohort == "primary" && row.Answer != nil:
+		case missing == nil && row.Cohort == "primary" && row.Answer != nil && row.Source == "deterministic":
 			missing = &rows[i]
 		}
 	}
 	if failed == nil || missing == nil {
-		t.Fatal("the replay has no failed answer, or no answer to remove")
+		t.Fatal("the replay has no failed answer, or no member the checks decided to take the answer from")
 	}
-	// A member can end with no answer row, as when its payload expired before
-	// the candidate call. Removing one row stands in for that.
+	// A sealed run holds a member with no answer row when the member hit the
+	// budget or the deadline before its candidate call. Removing a row stands
+	// in for that.
 	conn, err := pgx.Connect(ctx, w.db.String())
 	if err != nil {
 		t.Fatal(err)
@@ -325,8 +320,6 @@ spec:
 		t.Fatalf("the source's candidate endpoint was called: %d attempts, %d requests", n, w.faulty.ChatRequests()-calls)
 	}
 
-	// The answers carry their timings, so latency is the source's, notes
-	// included. Both runs have seed 7, so the bootstrap intervals match too.
 	sr, rr := buildReport(t, w.reader, "replay-src", false), buildReport(t, w.reader, "rescore-replay", false)
 	if !reflect.DeepEqual(rr.Evidence.Latency, sr.Evidence.Latency) {
 		t.Fatalf("latency = %+v, the source's was %+v", rr.Evidence.Latency, sr.Evidence.Latency)
@@ -342,8 +335,6 @@ spec:
 	if id.Rescored == nil || id.Rescored.Mode != "replay" || id.Source == nil || id.Candidate.Endpoint != "faulty" || id.Stable.Revision != src.StableRevision {
 		t.Fatalf("identity = %+v, rescored = %+v", id, id.Rescored)
 	}
-	// The source's funnel came from proxy snapshots in its window. The
-	// rescore has none of its own and does not borrow them.
 	want := `The answers come from run "replay-src", so this run has no capture funnel of its own. That run's report has it.`
 	if f := rr.Evidence.Funnel; !sr.Evidence.Funnel.Available || f.Available || f.Note != want {
 		t.Fatalf("funnel = %+v, the source's available %v", f, sr.Evidence.Funnel.Available)

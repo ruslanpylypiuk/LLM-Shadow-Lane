@@ -13,8 +13,6 @@ import (
 
 // Rescored is what a rescore found in its source run.
 type Rescored struct {
-	// Members is the source's member count. Every member is copied, so
-	// coverage keeps the source's denominator.
 	Members int
 	// Scorable members still have a readable request and both answers.
 	Scorable          int
@@ -43,8 +41,8 @@ func Rescore(ctx context.Context, st *store.Store, cfg *config.Config, r *config
 	if err := json.Unmarshal(src.Spec, from); err != nil {
 		return nil, nil, fmt.Errorf("run %s: frozen spec: %w", name, err)
 	}
-	// What was scored is copied from the source, so the frozen spec still
-	// says it after retention deletes the source run.
+	// Retention deletes sealed runs. The copy keeps what was scored in this
+	// run's own frozen spec.
 	s, fs := &r.Spec, from.Spec
 	s.Candidate, s.Traffic, s.Source, s.Imported = fs.Candidate, fs.Traffic, fs.Source, fs.Imported
 	s.Prices.Stable, s.Prices.Candidate = fs.Prices.Stable, fs.Prices.Candidate

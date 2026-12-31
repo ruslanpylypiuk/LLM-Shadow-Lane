@@ -479,8 +479,6 @@ func quantile(stable, cand []float64, p float64, seed int64) *Quantile {
 	return &Quantile{Stable: d.Stable, Candidate: d.Candidate, Delta: d.Delta, CILow: d.Lo, CIHigh: d.Hi}
 }
 
-// latency keys its notes on where the answers came from, so a rescore keeps
-// the caveats of the run it scored again.
 func latency(members []store.MemberRow, s config.RunSpec) Latency {
 	l := Latency{
 		Interval: fmt.Sprintf("percentile bootstrap on matched pairs, %d resamples, seeded, %.0f%%", resamples, confidence*100),

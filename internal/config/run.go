@@ -163,7 +163,6 @@ func ParseRun(data []byte) (*Run, error) {
 		return nil, fmt.Errorf("run: %w", err)
 	}
 	s := &r.Spec
-	// A rescore takes its traffic from the run it scores again.
 	if s.Mode != "rescore" {
 		def(&s.Traffic, "real")
 	}

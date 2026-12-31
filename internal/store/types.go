@@ -82,8 +82,7 @@ type ImportedPair struct {
 	Answer  *Answer
 }
 
-// PairSize is one member of a sealed run whose request and both answers can
-// still be read: their sizes in bytes, and when the payload expires.
+// PairSize is one row of PairSizes.
 type PairSize struct {
 	RequestBytes   int
 	StableBytes    int

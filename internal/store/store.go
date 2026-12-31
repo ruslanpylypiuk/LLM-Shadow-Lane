@@ -296,11 +296,10 @@ func (s *Store) ImportRun(ctx context.Context, r *Run, pairs []ImportedPair) (*R
 	return s.Run(ctx, r.Name)
 }
 
-// RescoreRun creates a run that scores the answers of a sealed run again. In
-// one transaction it copies every member of the source, so coverage keeps the
-// source's denominator, gives each new work, and copies the answers with
-// their timings, usage and errors. No trace is written: the members point at
-// the source's traces.
+// RescoreRun creates a run that scores the answers of a sealed run again. It
+// copies every member of the source, so coverage keeps the source's
+// denominator, and every answer with its timings, usage and error. It writes
+// no trace: the members point at the source's traces.
 func (s *Store) RescoreRun(ctx context.Context, r *Run, sourceID string) (*Run, error) {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
