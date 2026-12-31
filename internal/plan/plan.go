@@ -23,7 +23,7 @@ const ManifestSchema = "shadowlane.plan/v1"
 // Freeze resolves everything a run refers to by name into the spec itself,
 // so the stored spec is self-contained, and builds the run row.
 func Freeze(cfg *config.Config, r *config.Run) (*store.Run, error) {
-	if _, ok := cfg.Endpoints[r.Spec.Candidate.Endpoint]; !ok {
+	if _, ok := cfg.Endpoints[r.Spec.Candidate.Endpoint]; !ok && r.Spec.Mode != "import" {
 		return nil, fmt.Errorf("candidate endpoint %q is not defined in the deployment config", r.Spec.Candidate.Endpoint)
 	}
 	if j := r.Spec.Judge; j != nil {
@@ -44,9 +44,12 @@ func Freeze(cfg *config.Config, r *config.Run) (*store.Run, error) {
 	if err != nil {
 		return nil, err
 	}
-	route := cfg.Serving.Route
+	route, stable := cfg.Serving.Route, cfg.Serving.Stable.Revision
 	if s := r.Spec.Source; s != nil && s.Route != "" {
 		route = s.Route
+	}
+	if im := r.Spec.Imported; im != nil {
+		route, stable = ImportRoute(r.Metadata.Name), im.StableRevision
 	}
 	return &store.Run{
 		ID:             store.NewID(),
@@ -54,7 +57,7 @@ func Freeze(cfg *config.Config, r *config.Run) (*store.Run, error) {
 		Mode:           r.Spec.Mode,
 		Spec:           spec,
 		SpecDigest:     config.Digest(r),
-		StableRevision: cfg.Serving.Stable.Revision,
+		StableRevision: stable,
 		PolicyRevision: cfg.Capture.PolicyRevision,
 		Route:          route,
 		Deadline:       time.Now().Add(r.Spec.Limits.Deadline.D()),

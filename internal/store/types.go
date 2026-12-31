@@ -46,7 +46,7 @@ type Trace struct {
 type Run struct {
 	ID             string
 	Name           string
-	Mode           string // shadow | replay
+	Mode           string // shadow | replay | import
 	Status         string // open | closed | sealed | cancelled
 	Spec           []byte // frozen JSON of config.Run
 	SpecDigest     string
@@ -71,6 +71,15 @@ type Run struct {
 type ReplayMember struct {
 	TraceID string
 	Cohort  string
+}
+
+// ImportedPair is one member of an imported run: a sanitized trace and the
+// candidate answer that came with it.
+type ImportedPair struct {
+	Trace   *Trace
+	Ordinal int
+	Cohort  string
+	Answer  *Answer
 }
 
 // Lease is a worker's claim on one member. Token fences stale writers.

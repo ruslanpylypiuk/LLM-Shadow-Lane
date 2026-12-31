@@ -37,6 +37,7 @@ func init() {
 		{"close", "stop admission to a shadow run and let it drain", runClose},
 		{"cancel", "stop new calls for a run", runCancel},
 		{"replay", "plan (--dry-run) or start (--plan) a replay run", runReplay},
+		{"import", "score pairs another system produced, from a JSONL file", runImport},
 		{"status", "show runs, or wait for one to finish", runStatus},
 		{"report", "write the evidence report for a run", runReport},
 		{"inspect", "print one case with its sanitized text", runInspect},

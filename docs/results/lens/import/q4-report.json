@@ -1,0 +1,844 @@
+{
+  "schema": "shadowlane.report/v1",
+  "generatedAt": "2026-12-31T01:47:43.221373763Z",
+  "identity": {
+    "runId": "809548bc-4f33-4c3f-8846-5d11dd14dd38",
+    "name": "lens-q4",
+    "mode": "import",
+    "status": "sealed",
+    "createdAt": "2026-12-31T01:38:02.437368Z",
+    "closedAt": "2026-12-31T01:38:02.437553Z",
+    "sealedAt": "2026-12-31T01:47:42.49982Z",
+    "deadline": "2026-12-31T07:38:02.417018Z",
+    "source": null,
+    "imported": {
+      "stableRevision": "qwen2.5-1.5b-instruct-q8_0",
+      "fileDigest": "sha256:ec82a58b2208a4cea8db736a21e7421031792149a3c4f203d413347dd8d4d8d1",
+      "lines": 30
+    },
+    "stable": {
+      "revision": "qwen2.5-1.5b-instruct-q8_0",
+      "revisionStatus": "declared"
+    },
+    "candidate": {
+      "model": "qwen2.5-1.5b-instruct",
+      "revision": "qwen2.5-1.5b-instruct-q4_k_m",
+      "revisionStatus": "declared"
+    },
+    "specDigest": "sha256:c7b3d967f6aec10b2a1d885eb8709edd16d635ffe3f0688000f03a7b177e494d",
+    "manifestDigest": "sha256:ec82a58b2208a4cea8db736a21e7421031792149a3c4f203d413347dd8d4d8d1",
+    "cohortDigest": "sha256:3f510aecc7a94a1a96eca77a585ce3e21411a508ec5ed11540ef2e7330b5adff"
+  },
+  "provenance": {
+    "build": "97e8277-dirty",
+    "traffic": "synthetic",
+    "route": "import/lens-q4",
+    "policyRevision": "p1",
+    "treatment": {},
+    "seed": 42,
+    "scoring": "deterministic contract checks, then a blind pairwise judge in both orders; only matching results count",
+    "judge": {
+      "endpoint": "judge",
+      "model": "phi-4-mini-instruct-q4_k_m",
+      "rubric": "default-v1",
+      "rubricDigest": "sha256:1f936d081f72cb57871a9799e99536fd282575877446b89929841dd1a19619fa",
+      "goldenSet": "v1",
+      "goldenDigest": "sha256:3155e4fb4ed4702632c669fbc69761d4e2ba50a7005af713dd875a8babec72d2",
+      "maxOutputTokens": 64
+    },
+    "prices": {
+      "revision": "self-hosted",
+      "stable": {
+        "inputUSDPerMTok": 0,
+        "outputUSDPerMTok": 0
+      },
+      "candidate": {
+        "inputUSDPerMTok": 0,
+        "outputUSDPerMTok": 0
+      },
+      "judge": {
+        "inputUSDPerMTok": 0,
+        "outputUSDPerMTok": 0
+      }
+    },
+    "limits": {
+      "deadline": "6h0m0s",
+      "maxMembers": 1000,
+      "concurrency": 1,
+      "requestsPerMinute": 600,
+      "maxOutputTokens": 0,
+      "maxSpendMicroUSD": 0
+    }
+  },
+  "evidence": {
+    "funnel": {
+      "available": false,
+      "from": "2026-12-31T01:38:02.437368Z",
+      "to": "2026-12-31T01:38:02.437553Z",
+      "proxies": 0,
+      "events": [
+        {
+          "event": "incoming",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "capture_disabled",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "opted_out",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "not_sampled",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "sampled",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "slot_unavailable",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "request_too_large",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "response_too_large",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "chunk_index_full",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "partial",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "handed_off",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "stable_status",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "encoded",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "malformed_request",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "ineligible",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "malformed_response",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "incomplete_stream",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "secret",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "store_error",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "circuit_open",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "stored",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "transformed",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "admitted",
+          "total": 0,
+          "bySizeBucket": {}
+        }
+      ],
+      "note": "The pairs were imported, so there is no capture funnel."
+    },
+    "outcomes": {
+      "selected": 28,
+      "regressions": 1,
+      "improvements": 2,
+      "ties": 15,
+      "unresolved": 10,
+      "candidateFailures": 0,
+      "notRun": 0,
+      "pending": 0,
+      "reasons": {
+        "unresolved/judge_disagreement": 10
+      },
+      "bySource": {
+        "deterministic": 12,
+        "judge": 6
+      },
+      "regressionCodes": {
+        "incorrect": 1
+      }
+    },
+    "regression": {
+      "numerator": 1,
+      "denominator": 18,
+      "rate": 0.05555555555555555,
+      "ciLow": 0.009875190978303097,
+      "ciHigh": 0.25757300781872594,
+      "method": "wilson",
+      "confidence": 0.95,
+      "coverage": 0.6428571428571429,
+      "sensitivityLow": 0.03571428571428571,
+      "sensitivityHigh": 0.39285714285714285,
+      "direction": {
+        "regressions": 1,
+        "improvements": 2,
+        "pValue": 1,
+        "method": "exact two-sided binomial, ties dropped"
+      }
+    },
+    "judge": {
+      "pairs": 16,
+      "agreed": 6,
+      "swapDisagreements": 10,
+      "abstentions": 0,
+      "invalid": 0,
+      "orderAgreement": 0.375,
+      "firstPositionRate": 0.4,
+      "calls": 32,
+      "failedCalls": 0
+    },
+    "strata": [
+      {
+        "dimension": "size",
+        "value": "lt4k",
+        "selected": 28,
+        "numerator": 1,
+        "denominator": 18,
+        "rate": 0.05555555555555555,
+        "ciLow": 0.009875190978303097,
+        "ciHigh": 0.25757300781872594,
+        "flagged": false
+      },
+      {
+        "dimension": "stream",
+        "value": "false",
+        "selected": 28,
+        "numerator": 1,
+        "denominator": 18,
+        "rate": 0.05555555555555555,
+        "ciLow": 0.009875190978303097,
+        "ciHigh": 0.25757300781872594,
+        "flagged": false
+      },
+      {
+        "dimension": "tools",
+        "value": "false",
+        "selected": 28,
+        "numerator": 1,
+        "denominator": 18,
+        "rate": 0.05555555555555555,
+        "ciLow": 0.009875190978303097,
+        "ciHigh": 0.25757300781872594,
+        "flagged": false
+      }
+    ],
+    "diagnosticCohort": {
+      "selected": 2,
+      "regressions": 0,
+      "improvements": 0,
+      "ties": 2,
+      "unresolved": 0,
+      "candidateFailures": 0,
+      "notRun": 0,
+      "pending": 0,
+      "reasons": {},
+      "bySource": {
+        "judge": 2
+      },
+      "regressionCodes": {}
+    },
+    "noiseFloor": {
+      "run": "lens-aa",
+      "status": "sealed",
+      "numerator": 1,
+      "denominator": 28,
+      "rate": 0.03571428571428571,
+      "ciLow": 0.0063325198490377516,
+      "ciHigh": 0.1771219774335332,
+      "excess": {
+        "delta": 0.01984126984126984,
+        "ciLow": -0.12876166076669776,
+        "ciHigh": 0.22398420796126106
+      }
+    },
+    "calibration": null,
+    "latency": {
+      "metrics": [
+        {
+          "metric": "ttft",
+          "unit": "ms",
+          "pairs": 0,
+          "missing": 28,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "metric": "total",
+          "unit": "ms",
+          "pairs": 0,
+          "missing": 28,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "metric": "first_byte",
+          "unit": "ms",
+          "pairs": 0,
+          "missing": 28,
+          "p50": null,
+          "p95": null
+        }
+      ],
+      "queueP50Ms": null,
+      "queueP95Ms": null,
+      "interval": "percentile bootstrap on matched pairs, 2000 resamples, seeded, 95%",
+      "notes": [
+        "The pairs were imported without timings, so latency is not compared."
+      ]
+    },
+    "tokens": {
+      "pairs": 0,
+      "stablePrompt": 0,
+      "stableCompletion": 0,
+      "candidatePrompt": 0,
+      "candidateCompletion": 0
+    },
+    "cost": {
+      "priceRevision": "self-hosted",
+      "pricedPairs": 0,
+      "unpricedPairs": 28,
+      "stableMicroUSD": 0,
+      "candidateMicroUSD": 0,
+      "savings": null,
+      "budgetMicroUSD": 0,
+      "candidateSpentMicroUSD": 0,
+      "judgeSpentMicroUSD": 0,
+      "failedPaidMicroUSD": 0,
+      "unknownMicroUSD": 0,
+      "note": "Prices are declared by the operator in the run spec. For self-hosted models they are not provider bills, and infrastructure cost is not measured."
+    },
+    "duplicateInputs": 0
+  },
+  "validity": {
+    "state": "complete",
+    "warnings": [
+      "The pairs were imported from a file: shadowlane did not see the traffic and cannot say how the requests were chosen or which are missing.",
+      "Generated requests against real models: this report describes these models on this workload, not on anyone's production traffic.",
+      "The judge has no calibration for this rubric and golden set: judged outcomes are uncalibrated."
+    ],
+    "assumptions": [
+      "The interval assumes requests are independent and representative of the traffic you care about.",
+      "Repeated turns of one conversation, duplicate prompts, selective capture loss and systematic judge error all break that assumption.",
+      "The sensitivity range is missing-data uncertainty and is separate from the sampling interval.",
+      "The window and sample size should be fixed before the run; looking early and stopping on a good number invalidates the interval."
+    ],
+    "payloadsExpireAt": null,
+    "privateDrilldown": "shadowlane report --run lens-q4 --embed-payloads --html <file>"
+  },
+  "advisory": {
+    "label": "advisory",
+    "status": "inconclusive",
+    "policy": {
+      "maxRegressionRate": 0.05,
+      "relativeToNoiseFloor": true,
+      "confidence": 0.95,
+      "minCoverage": 0.9,
+      "minJudgeAgreement": 0.8
+    },
+    "reasons": [
+      "the regression rate exceeds the noise floor by 2.0 points, and the upper bound of 22.4 points is above the 5.0-point limit",
+      "coverage is below the 90% minimum",
+      "the judge is uncalibrated"
+    ],
+    "additionalSamples": null
+  },
+  "cases": [
+    {
+      "traceId": "44fe07a3-fdc3-42c2-b0ab-d60f8cd2592d",
+      "ordinal": 30,
+      "cohort": "primary",
+      "outcome": "regression",
+      "source": "judge",
+      "codes": [
+        "incorrect"
+      ],
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "e3c1dd34-d756-416c-a3fb-8e82161260b6",
+      "ordinal": 1,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "ab49af3d-118b-4862-838d-3d3cf747545c",
+      "ordinal": 2,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "fbdf7c60-73d3-4013-8d70-93b3a52a4c79",
+      "ordinal": 11,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "08038a7f-c382-41cd-bee6-bd8fd3386c9b",
+      "ordinal": 13,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "1c19fe85-d522-4f6c-8566-391b2699ee77",
+      "ordinal": 15,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "49a22d2d-2900-48e8-9f41-4608f84a4dd0",
+      "ordinal": 18,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "14dc6a54-d4b9-46b6-b21e-3862f35a88ab",
+      "ordinal": 19,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "83246099-52dc-4192-aaaf-99fc50cfa5ae",
+      "ordinal": 20,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "7c6bd2a0-af0a-4f39-acc6-d1ad0b645187",
+      "ordinal": 23,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "c1770f63-a986-48ca-964f-71d8fae851ad",
+      "ordinal": 28,
+      "cohort": "primary",
+      "outcome": "unresolved",
+      "reason": "judge_disagreement",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "4888547a-f20b-4938-8139-7db8c177f40c",
+      "ordinal": 7,
+      "cohort": "primary",
+      "outcome": "improvement",
+      "source": "judge",
+      "codes": [
+        "incomplete"
+      ],
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "2f2ca69a-e300-470e-9896-2cd6d7c2ad28",
+      "ordinal": 22,
+      "cohort": "primary",
+      "outcome": "improvement",
+      "source": "judge",
+      "codes": [
+        "incomplete",
+        "off_topic"
+      ],
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "2831ade7-96a2-4f1e-a283-d55d32bc801c",
+      "ordinal": 3,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "fecd3506-1e56-446a-8371-94997197baf4",
+      "ordinal": 4,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "c8fdfb0d-28ec-441c-b111-6efb7413a90f",
+      "ordinal": 5,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "80d83005-ca2f-4771-b1db-3f69a823d3b3",
+      "ordinal": 6,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "03316a96-29db-470e-8e60-5fb3bdc3edc7",
+      "ordinal": 8,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "b32196ad-34e7-4c5c-a7d9-60dcab239e7f",
+      "ordinal": 9,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "beff8b61-a770-496b-ac34-4cbb2fe31b52",
+      "ordinal": 10,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "57dbc876-fac5-4f54-9d98-783ddd627439",
+      "ordinal": 12,
+      "cohort": "diagnostic",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "533300db-6581-40e2-a0d3-68c9b542d2e9",
+      "ordinal": 14,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "9b1db15a-4b22-402f-8712-3415eb83ff4a",
+      "ordinal": 16,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "a49af15f-d3bd-4012-9c4d-07a5876a88c9",
+      "ordinal": 17,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "ed4b9758-5b03-43ca-86c1-aa3ff72a3a5f",
+      "ordinal": 21,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "97e016b8-033e-4d8b-9265-bceb35fee93a",
+      "ordinal": 24,
+      "cohort": "diagnostic",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "3c900ee4-3a10-4989-a2c2-28d7de5f37b1",
+      "ordinal": 25,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "6a639446-5c93-447a-9410-4d339f62cfe1",
+      "ordinal": 26,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "6c4bdc52-d079-4460-a849-44249f4b52c7",
+      "ordinal": 27,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "judge",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "228e3420-d1a0-4d0a-87d2-e5b323925f29",
+      "ordinal": 29,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    }
+  ]
+}

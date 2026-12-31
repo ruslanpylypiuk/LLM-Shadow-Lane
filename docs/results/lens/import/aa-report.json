@@ -1,0 +1,796 @@
+{
+  "schema": "shadowlane.report/v1",
+  "generatedAt": "2026-12-31T01:47:43.148101105Z",
+  "identity": {
+    "runId": "57b95874-7312-4f44-8b88-51a57efd0fa4",
+    "name": "lens-aa",
+    "mode": "import",
+    "status": "sealed",
+    "createdAt": "2026-12-31T01:38:02.341901Z",
+    "closedAt": "2026-12-31T01:38:02.342058Z",
+    "sealedAt": "2026-12-31T01:38:52.502269Z",
+    "deadline": "2026-12-31T07:38:02.325534Z",
+    "source": null,
+    "imported": {
+      "stableRevision": "qwen2.5-1.5b-instruct-q8_0",
+      "fileDigest": "sha256:a85d1752640996453ea93c36e3172662e8d4b6301aef109329807f9feda55d4e",
+      "lines": 30
+    },
+    "stable": {
+      "revision": "qwen2.5-1.5b-instruct-q8_0",
+      "revisionStatus": "declared"
+    },
+    "candidate": {
+      "model": "qwen2.5-1.5b-instruct",
+      "revision": "qwen2.5-1.5b-instruct-q8_0",
+      "revisionStatus": "declared"
+    },
+    "specDigest": "sha256:33a9b06fdbecf1359b42c116ef3ce90739c49367e58cc7405fe416172d6a0d9b",
+    "manifestDigest": "sha256:a85d1752640996453ea93c36e3172662e8d4b6301aef109329807f9feda55d4e",
+    "cohortDigest": "sha256:af098e2bea078fa474ddf9edd0bc6e39dedefa56cbd51ebdb97e55ed0767d1ab"
+  },
+  "provenance": {
+    "build": "97e8277-dirty",
+    "traffic": "synthetic",
+    "route": "import/lens-aa",
+    "policyRevision": "p1",
+    "treatment": {},
+    "seed": 42,
+    "scoring": "deterministic contract checks, then a blind pairwise judge in both orders; only matching results count",
+    "judge": {
+      "endpoint": "judge",
+      "model": "phi-4-mini-instruct-q4_k_m",
+      "rubric": "default-v1",
+      "rubricDigest": "sha256:1f936d081f72cb57871a9799e99536fd282575877446b89929841dd1a19619fa",
+      "goldenSet": "v1",
+      "goldenDigest": "sha256:3155e4fb4ed4702632c669fbc69761d4e2ba50a7005af713dd875a8babec72d2",
+      "maxOutputTokens": 64
+    },
+    "prices": {
+      "revision": "self-hosted",
+      "stable": {
+        "inputUSDPerMTok": 0,
+        "outputUSDPerMTok": 0
+      },
+      "candidate": {
+        "inputUSDPerMTok": 0,
+        "outputUSDPerMTok": 0
+      },
+      "judge": {
+        "inputUSDPerMTok": 0,
+        "outputUSDPerMTok": 0
+      }
+    },
+    "limits": {
+      "deadline": "6h0m0s",
+      "maxMembers": 1000,
+      "concurrency": 1,
+      "requestsPerMinute": 600,
+      "maxOutputTokens": 0,
+      "maxSpendMicroUSD": 0
+    }
+  },
+  "evidence": {
+    "funnel": {
+      "available": false,
+      "from": "2026-12-31T01:38:02.341901Z",
+      "to": "2026-12-31T01:38:02.342058Z",
+      "proxies": 0,
+      "events": [
+        {
+          "event": "incoming",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "capture_disabled",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "opted_out",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "not_sampled",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "sampled",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "slot_unavailable",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "request_too_large",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "response_too_large",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "chunk_index_full",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "partial",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "handed_off",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "stable_status",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "encoded",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "malformed_request",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "ineligible",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "malformed_response",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "incomplete_stream",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "secret",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "store_error",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "circuit_open",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "stored",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "transformed",
+          "total": 0,
+          "bySizeBucket": {}
+        },
+        {
+          "event": "admitted",
+          "total": 0,
+          "bySizeBucket": {}
+        }
+      ],
+      "note": "The pairs were imported, so there is no capture funnel."
+    },
+    "outcomes": {
+      "selected": 28,
+      "regressions": 1,
+      "improvements": 0,
+      "ties": 27,
+      "unresolved": 0,
+      "candidateFailures": 0,
+      "notRun": 0,
+      "pending": 0,
+      "reasons": {},
+      "bySource": {
+        "deterministic": 27,
+        "judge": 1
+      },
+      "regressionCodes": {
+        "incorrect": 1
+      }
+    },
+    "regression": {
+      "numerator": 1,
+      "denominator": 28,
+      "rate": 0.03571428571428571,
+      "ciLow": 0.0063325198490377516,
+      "ciHigh": 0.1771219774335332,
+      "method": "wilson",
+      "confidence": 0.95,
+      "coverage": 1,
+      "sensitivityLow": 0.03571428571428571,
+      "sensitivityHigh": 0.03571428571428571,
+      "direction": {
+        "regressions": 1,
+        "improvements": 0,
+        "pValue": 1,
+        "method": "exact two-sided binomial, ties dropped"
+      }
+    },
+    "judge": {
+      "pairs": 1,
+      "agreed": 1,
+      "swapDisagreements": 0,
+      "abstentions": 0,
+      "invalid": 0,
+      "orderAgreement": 1,
+      "firstPositionRate": 0.5,
+      "calls": 2,
+      "failedCalls": 0
+    },
+    "strata": [
+      {
+        "dimension": "size",
+        "value": "lt4k",
+        "selected": 28,
+        "numerator": 1,
+        "denominator": 28,
+        "rate": 0.03571428571428571,
+        "ciLow": 0.0063325198490377516,
+        "ciHigh": 0.1771219774335332,
+        "flagged": false
+      },
+      {
+        "dimension": "stream",
+        "value": "false",
+        "selected": 28,
+        "numerator": 1,
+        "denominator": 28,
+        "rate": 0.03571428571428571,
+        "ciLow": 0.0063325198490377516,
+        "ciHigh": 0.1771219774335332,
+        "flagged": false
+      },
+      {
+        "dimension": "tools",
+        "value": "false",
+        "selected": 28,
+        "numerator": 1,
+        "denominator": 28,
+        "rate": 0.03571428571428571,
+        "ciLow": 0.0063325198490377516,
+        "ciHigh": 0.1771219774335332,
+        "flagged": false
+      }
+    ],
+    "diagnosticCohort": {
+      "selected": 2,
+      "regressions": 0,
+      "improvements": 0,
+      "ties": 2,
+      "unresolved": 0,
+      "candidateFailures": 0,
+      "notRun": 0,
+      "pending": 0,
+      "reasons": {},
+      "bySource": {
+        "deterministic": 2
+      },
+      "regressionCodes": {}
+    },
+    "noiseFloor": null,
+    "calibration": null,
+    "latency": {
+      "metrics": [
+        {
+          "metric": "ttft",
+          "unit": "ms",
+          "pairs": 0,
+          "missing": 28,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "metric": "total",
+          "unit": "ms",
+          "pairs": 0,
+          "missing": 28,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "metric": "first_byte",
+          "unit": "ms",
+          "pairs": 0,
+          "missing": 28,
+          "p50": null,
+          "p95": null
+        }
+      ],
+      "queueP50Ms": null,
+      "queueP95Ms": null,
+      "interval": "percentile bootstrap on matched pairs, 2000 resamples, seeded, 95%",
+      "notes": [
+        "The pairs were imported without timings, so latency is not compared."
+      ]
+    },
+    "tokens": {
+      "pairs": 0,
+      "stablePrompt": 0,
+      "stableCompletion": 0,
+      "candidatePrompt": 0,
+      "candidateCompletion": 0
+    },
+    "cost": {
+      "priceRevision": "self-hosted",
+      "pricedPairs": 0,
+      "unpricedPairs": 28,
+      "stableMicroUSD": 0,
+      "candidateMicroUSD": 0,
+      "savings": null,
+      "budgetMicroUSD": 0,
+      "candidateSpentMicroUSD": 0,
+      "judgeSpentMicroUSD": 0,
+      "failedPaidMicroUSD": 0,
+      "unknownMicroUSD": 0,
+      "note": "Prices are declared by the operator in the run spec. For self-hosted models they are not provider bills, and infrastructure cost is not measured."
+    },
+    "duplicateInputs": 0
+  },
+  "validity": {
+    "state": "complete",
+    "warnings": [
+      "The pairs were imported from a file: shadowlane did not see the traffic and cannot say how the requests were chosen or which are missing.",
+      "Generated requests against real models: this report describes these models on this workload, not on anyone's production traffic.",
+      "The judge has no calibration for this rubric and golden set: judged outcomes are uncalibrated.",
+      "No A/A run was declared, so the noise floor of this pipeline was not measured."
+    ],
+    "assumptions": [
+      "The interval assumes requests are independent and representative of the traffic you care about.",
+      "Repeated turns of one conversation, duplicate prompts, selective capture loss and systematic judge error all break that assumption.",
+      "The sensitivity range is missing-data uncertainty and is separate from the sampling interval.",
+      "The window and sample size should be fixed before the run; looking early and stopping on a good number invalidates the interval."
+    ],
+    "payloadsExpireAt": null,
+    "privateDrilldown": "shadowlane report --run lens-aa --embed-payloads --html <file>"
+  },
+  "cases": [
+    {
+      "traceId": "0b2a90f2-bbc7-4c15-96c8-ef24503d061e",
+      "ordinal": 1,
+      "cohort": "primary",
+      "outcome": "regression",
+      "source": "judge",
+      "codes": [
+        "incorrect"
+      ],
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "8660ca1f-532c-401c-885b-c79fa047ce0d",
+      "ordinal": 2,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "03d08021-a87e-4fd5-b7ed-9fa635ca16ab",
+      "ordinal": 3,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "19d35523-bbe6-4d4e-baff-282d403c1c00",
+      "ordinal": 4,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "ff4c1cca-a027-4cb9-b4a8-d1d5e847779a",
+      "ordinal": 5,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "b2dc425a-0656-484e-96c5-879cdf494d62",
+      "ordinal": 6,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "bb365b28-a028-4c25-bdab-91636e8642a9",
+      "ordinal": 7,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "3b3ef4d8-0812-41a7-ba03-6fbc6b8eaf69",
+      "ordinal": 8,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "7e82ab19-20eb-4b3e-b199-48cb3e029ee9",
+      "ordinal": 9,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "07b15106-72b5-430b-867e-795197dcdb00",
+      "ordinal": 10,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "55e05a5d-d6be-44ad-b92c-44bf454447ec",
+      "ordinal": 11,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "609ef1b5-908d-49ba-81f4-524da043eb8e",
+      "ordinal": 12,
+      "cohort": "diagnostic",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "f3b2dd66-c1ec-40a7-bfcc-602d8ac1d791",
+      "ordinal": 13,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "744465a2-a953-4782-b045-a35006f66d10",
+      "ordinal": 14,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "3c7eaa71-f3e1-4bce-8716-c3a7f39afd88",
+      "ordinal": 15,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "5bbea18a-3ab4-42a4-b7d9-8a6ae45077b2",
+      "ordinal": 16,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "4f930c50-414c-4442-b950-a583ab1eda06",
+      "ordinal": 17,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "30e677c0-036d-4e2e-bade-6064077653c6",
+      "ordinal": 18,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "58420732-14f8-4db6-9c69-6e373d39990b",
+      "ordinal": 19,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "40bd0de8-42cb-473b-a8e7-e2754d7fe315",
+      "ordinal": 20,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "c322336d-c051-4b39-81f4-e46bb15b35de",
+      "ordinal": 21,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "668fba80-3940-4863-bde5-4e9acf16b8ee",
+      "ordinal": 22,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "0cc50fcc-4a58-482a-8fe3-4598d8891acc",
+      "ordinal": 23,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "38d78a30-91c8-4793-b422-3032be62e4d6",
+      "ordinal": 24,
+      "cohort": "diagnostic",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "e1552349-abef-4498-9b59-4e7c36b37e3d",
+      "ordinal": 25,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "9773453a-2809-43e8-9f41-ea2cf03c0025",
+      "ordinal": 26,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "e261066e-0d62-4e78-a739-3737391c8108",
+      "ordinal": 27,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "cf2c9cea-6b5d-4df3-9a03-6b4b1716e831",
+      "ordinal": 28,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "a9aae643-04e8-4047-828b-d946e631a2ea",
+      "ordinal": 29,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    },
+    {
+      "traceId": "d669c75e-1c28-43b0-84e5-83036664d1eb",
+      "ordinal": 30,
+      "cohort": "primary",
+      "outcome": "tie",
+      "source": "deterministic",
+      "stream": false,
+      "hasTools": false,
+      "sizeBucket": "lt4k",
+      "stableTtftMs": null,
+      "candidateTtftMs": null,
+      "stableTotalMs": 0,
+      "candidateTotalMs": null
+    }
+  ]
+}

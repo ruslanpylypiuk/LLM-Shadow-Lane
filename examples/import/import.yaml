@@ -1,0 +1,25 @@
+# Scores pairs another system produced: `shadowlane import -f import.yaml --pairs pairs.jsonl`.
+# shadowlane calls neither model. It checks each pair and asks the judge about
+# the ones that differ, in both orders.
+apiVersion: shadowlane.dev/v1alpha1
+kind: Run
+metadata:
+  name: import-example
+spec:
+  mode: import
+  traffic: synthetic
+  imported:
+    stableRevision: qwen2.5-1.5b-instruct-q8_0
+  candidate:
+    model: qwen2.5-1.5b-instruct
+    revision: qwen2.5-1.5b-instruct-q4_k_m
+  judge:
+    endpoint: judge
+    model: phi-4-mini-instruct
+    structuredOutput: true
+  limits:
+    deadline: 2h
+    maxMembers: 1000
+    requestsPerMinute: 600
+  prices: {revision: self-hosted}
+  seed: 20261229

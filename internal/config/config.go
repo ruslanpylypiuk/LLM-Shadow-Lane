@@ -192,6 +192,9 @@ func (c *Config) Validate() error {
 	if err := checkURL(c.Serving.Stable.BaseURL, false); err != nil {
 		add("serving.stable.baseURL: %v", err)
 	}
+	if strings.HasPrefix(c.Serving.Route, "import/") {
+		add("serving.route must not start with import/: that prefix marks imported pairs")
+	}
 	if c.Serving.Stable.Revision == "" {
 		add("serving.stable.revision is required: reports must name what was compared")
 	}

@@ -1,0 +1,15 @@
+# The 30 plain-text pairs Lens scored, given to shadowlane's checks and judge.
+apiVersion: shadowlane.dev/v1alpha1
+kind: Run
+metadata: {name: lens-aa}
+spec:
+  mode: import
+  traffic: synthetic
+  imported: {stableRevision: qwen2.5-1.5b-instruct-q8_0}
+  candidate:
+    model: qwen2.5-1.5b-instruct
+    revision: qwen2.5-1.5b-instruct-q8_0
+  judge: {endpoint: judge, model: phi-4-mini-instruct-q4_k_m, maxOutputTokens: 64, structuredOutput: true}
+  limits: {deadline: 6h, maxMembers: 1000, concurrency: 1, requestsPerMinute: 600}
+  prices: {revision: self-hosted}
+  seed: 42

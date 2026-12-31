@@ -64,7 +64,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
 {{- $o := .Evidence.Outcomes}}{{$reg := .Evidence.Regression}}
 <h1>{{.Identity.Name}} <span class="badge {{.Validity.State}}">{{.Validity.State}}</span>
 {{- if .Advisory}} <span class="badge {{.Advisory.Status}}">advisory: {{.Advisory.Status}}</span>{{end}}</h1>
-<p class="sub">{{.Identity.Mode}} run · {{.Provenance.Traffic}} traffic · stable <code>{{.Identity.Stable.Revision}}</code> vs candidate <code>{{.Identity.Candidate.Revision}}</code> (model <code>{{.Identity.Candidate.Model}}</code>, endpoint <code>{{.Identity.Candidate.Endpoint}}</code>)</p>
+<p class="sub">{{.Identity.Mode}} run · {{.Provenance.Traffic}} traffic · stable <code>{{.Identity.Stable.Revision}}</code> vs candidate <code>{{.Identity.Candidate.Revision}}</code> (model <code>{{.Identity.Candidate.Model}}</code>{{if .Identity.Candidate.Endpoint}}, endpoint <code>{{.Identity.Candidate.Endpoint}}</code>{{end}})</p>
 {{if .Payloads}}<div class="private">Private file: it contains sanitized request and answer text. Handle it like the traces and delete it when they expire{{if .Validity.PayloadsExpire}} ({{when .Validity.PayloadsExpire}}){{end}}.</div>{{end}}
 
 <div class="cards">
@@ -127,6 +127,7 @@ footer { margin-top: 40px; color: var(--muted); font-size: 13px; }
 {{range .Evidence.Funnel.Events}}{{if .Total}}<tr><td>{{human .Event}}</td><td class="num">{{.Total}}</td><td class="num">{{index .BySizeKB "lt4k"}}</td><td class="num">{{index .BySizeKB "lt16k"}}</td><td class="num">{{index .BySizeKB "lt64k"}}</td><td class="num">{{index .BySizeKB "ge64k"}}</td></tr>{{end}}{{end}}
 </table>
 <p class="sub">{{.Evidence.Funnel.Proxies}} proxy process(es), {{at .Evidence.Funnel.From}} to {{at .Evidence.Funnel.To}}. {{.Evidence.Funnel.Note}}</p>
+{{else if .Identity.Imported}}<p class="sub">{{.Evidence.Funnel.Note}} The file had {{.Identity.Imported.Lines}} lines and its digest is <code>{{.Identity.Imported.FileDigest}}</code>.</p>
 {{else}}<p class="sub">No proxy counter snapshot covers the window, so the funnel is unknown.</p>{{end}}
 
 <h2>Strata</h2>

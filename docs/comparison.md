@@ -59,7 +59,7 @@ These are different questions. EvalShift isolates the change in the model. shado
 
 **2. One judge call in a random order, or two calls in both orders.** EvalShift asks the judge once per pair and randomizes which answer is shown first. shadowlane asks twice, once in each order, and counts a pair as unresolved when the two verdicts differ.
 
-To compare the two on the same data, the 18 pairs whose answers differed in EvalShift's run were given to shadowlane's judge procedure: the same Phi-4-mini, shadowlane's rubric, each pair asked in both orders ([results](results/evalshift/rejudge-both-orders.jsonl)). The calls were made with a throwaway test around the worker's own judge request code, which is not in the repository.
+To compare the two on the same data, the 18 pairs whose answers differed in EvalShift's run were given to shadowlane's judge procedure: the same Phi-4-mini, shadowlane's rubric, each pair asked in both orders ([results](results/evalshift/rejudge-both-orders.jsonl)). The calls were made with a throwaway test around the worker's own judge request code, which is not in the repository. `shadowlane import` was added afterwards to do this properly ([docs/import.md](import.md)), and the Lens pairs below were scored with it.
 
 | EvalShift's verdict, one call | Pairs | Same verdict in both orders | Opposite verdict in both orders | Verdict changed when the answers swapped |
 |---|---:|---:|---:|---:|
@@ -165,6 +165,22 @@ This is the wrong test set for that mode more than a fault in it. In an agent th
 **3. Capture is by instrumentation.** The application has to export traces and attach the request to the right span. A team that already traces its agents has most of this. A team with an application it cannot change has none of it, and that is the case shadowlane's proxy is for. The source sends every replay with `stream: false`, so a streamed request is compared by its final text and not by its timing.
 
 **4. Cost and latency need the gateway to be connected, and a quiet machine.** The replays carried the cost the gateway returned. The baseline's recorded calls had no cost, because Lens prices them from spend records the gateway exports to it, and that export (`LITELLM_LENS_URL` with a shared service token) was not set up here. Without a baseline cost there are no savings, and without savings the UI recommends nothing, whatever the scores. The latency column put the same server at 2.7 seconds against 6.1 for the same requests, the second number measured by the stand-in application while replays were already running. Here it measured the VM.
+
+### The same pairs under shadowlane's checks and judge
+
+The 30 plain-text pairs of each candidate were converted to a pairs file ([`to_pairs.py`](results/lens/to_pairs.py)) and given to `shadowlane import` with the same Phi-4-mini judge ([specs](results/lens/import-q4.yaml), [reports](results/lens/import)). No model was called again. The judge was asked 38 times and the two runs took under 10 minutes.
+
+Two pairs contain an email address. shadowlane masks them and keeps masked pairs out of its headline, so 28 pairs count below. Both were ties.
+
+| | Lens | shadowlane |
+|---|---|---|
+| **Q8_0 again (A/A)** | 5 better, 21 the same, 4 worse | 27 ties, 1 worse |
+| Why | 9 identical answers were scored differently the second time | The 27 identical pairs are ties without a judge call. The one pair that differed was judged worse in both orders |
+| **Q4_K_M** | 5 better, 19 the same, 6 worse | 12 ties without a judge call. Of 16 judged pairs: 3 ties, 2 better, 1 worse, 10 unresolved |
+| Why | 5 of the 12 identical answers were scored differently | In 10 of the 16 judged pairs the verdict changed when the two answers swapped places |
+| Result | Not within tolerance, for either candidate | Regression rate 1 of 18, 5.6% (95% CI 1.0% to 25.8%), against a noise floor of 1 of 28. Inconclusive |
+
+Both tools decline to recommend Q4_K_M, and both are right to. They differ in what they show. Lens reports a mean difference of -0.40 with the judge's inconsistency folded into it. shadowlane reports that 10 of the 16 pairs it had to judge are unresolved and that the judge is uncalibrated, and gives a rate only for the pairs that held. With this judge neither number is evidence about the model.
 
 ### What each tool has that the other lacks
 
