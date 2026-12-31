@@ -309,7 +309,7 @@ func runRescore(ctx context.Context, args []string) error {
 	}
 	fmt.Printf("members           %d, copied from run %s\nscorable          %d", res.Members, source, res.Scorable)
 	if n := res.Members - res.Scorable; n > 0 {
-		fmt.Printf(" (%d without a readable answer will end not run)", n)
+		fmt.Printf(" (%d will not be judged: the answer failed, is missing or has expired)", n)
 	}
 	fmt.Println()
 	fmt.Printf("expected calls    0 candidate, at most %d judge\nworst-case spend  %d micro-USD of %d allowed\n",

@@ -48,9 +48,9 @@ payloads expire   from 2027-01-07T10:15:23Z
 run rescore-example is closed and waits for a worker: shadowlane status --wait 1h rescore-example
 ```
 
-When some members cannot be scored, the `scorable` line says how many will end not run. When the first payload expires before the run's deadline, the command says so on the next line.
+When some members cannot be scored, the `scorable` line says how many will not be judged, because the answer failed, is missing or has expired. When the first payload expires before the run's deadline, the command says so on the next line.
 
-Running the same spec again prints one line and changes nothing. A different spec under the same run name is refused.
+Running the same spec again prints one line and changes nothing. That holds while the source run exists: after retention deletes it, the command reports that the source was not found. A different spec under the same run name is refused.
 
 Rescore the A/A run too, with the same judge, and name it in `noiseFloorRun`. A noise floor measured with the old judge says nothing about the new one.
 
@@ -61,7 +61,7 @@ The report has the same schema, with `identity.mode` set to `rescore` and the so
 - **Every rescore report warns** `This run scored the answers of run "<name>" again and called neither model.`
 - **The source's caveats stay.** They follow the frozen spec, not the run mode. A rescored import keeps the import warnings and has no latency. A rescored replay keeps the note that stable timings are historical.
 - **Latency, tokens and the cost of the two arms are the source's.** The answers keep their timings and usage, so these numbers match the source's report.
-- **There is no capture funnel of its own.** For a captured or replayed source the report says so and points at the source's report, and it does not warn about missing proxy snapshots. For an import it says there was no funnel.
+- **There is no capture funnel of its own.** For a captured or replayed source the JSON and HTML reports say so and point at the source's report, and no report warns about missing proxy snapshots. For an import they say there was no funnel. The text report prints no funnel line in either case. In a rescore of a rescore the note names the run in between, so follow `identity.rescored` back to the run that captured.
 - **Judge spend is this run's own.** The candidate spend is zero.
 
 ## Limits
@@ -103,5 +103,6 @@ A rescore keeps the trace IDs of its source. With the same seed it repeats the s
 - The command was run by hand against scripted judges: a rescore before the source was sealed, the rescore, the same spec again, another judge under the same name, then `status` and the three report formats. A second rescore, after one answer was removed and with a deadline past the payload expiry, printed both extra lines.
 
 - The command was run with a real judge on two sealed imports, as the section above describes.
+- A reviewer who did not write the code ran it against fixture servers: a rescore of a shadow run and of its A/A run, a rescore of a rescore, a report after retention deleted the source, and the refusals. The candidate fixture's request count did not move.
 
-Not checked: a stronger judge than Phi-4-mini, a rescore of a shadow run, and a large run. The members and answers are copied in one transaction.
+Not checked: a stronger judge than Phi-4-mini, a rescore of a shadow run with a real judge, and a large run. The members and answers are copied in one transaction.
