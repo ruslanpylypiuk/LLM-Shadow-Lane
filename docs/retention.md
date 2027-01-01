@@ -42,16 +42,16 @@ It ends by itself when that day's rows have expired and been deleted.
 
 ## Removing one trace
 
-`shadowlane purge --trace <id>` deletes the payload, the candidate answers, the judge replies and the member detail of one trace at once. A pending member of the trace ends as `not_run`/`purged` and its work is deleted, unless a worker holds the lease. The purge is recorded in `purges`, and every cleanup run does all of this again for every recorded trace. Counts stay. A report that was already exported still contains what it contained.
+`shadowlane purge --trace <id>` deletes the payload, the candidate answers, the judge replies and the member detail of one trace at once. A pending member of the trace ends as `not_run`/`purged` and its work is deleted, unless a worker holds the lease. The purge is recorded in `purges`, and every cleanup run does all of this again for every recorded trace. Outcomes, costs and the counts of outcomes stay. The report's judge block does not: it counts a purged reply as a failed call. A report that was already exported still contains what it contained.
 
 ## Restoring from a backup
 
 The purge records are in the database that is restored. A backup taken before a purge does not hold that purge's record: the restore removes the record and brings back the trace's text. To keep every purge:
 
 1. Before the restore, save the purge records of the database that is being replaced:
-   `pg_dump --data-only --table=purges --inserts --on-conflict-do-nothing "$DATABASE_URL" > purges.sql`
+   `pg_dump --data-only --table=purges --inserts --on-conflict-do-nothing "$SHADOWLANE_DATABASE_URL" > purges.sql`
 2. Restore the backup. Do not start the proxy or the workers yet.
-3. Load the saved records: `psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f purges.sql`. The backup already holds the records of purges made before it, and `--on-conflict-do-nothing` skips them. A dump without `--inserts` loads with `COPY`, which fails on the first of them and loads none.
+3. Load the saved records: `psql "$SHADOWLANE_DATABASE_URL" -v ON_ERROR_STOP=1 -f purges.sql`. The backup already holds the records of purges made before it, and `--on-conflict-do-nothing` skips them. A dump without `--inserts` loads with `COPY`, which fails on the first of them and loads none. Use the `psql` that came with the `pg_dump` that wrote the file.
 4. Run `shadowlane purge --expired`, then start the proxy and the workers.
 
 A purge made after the last saved copy of `purges` is lost with a restore: its trace comes back with its text and stays. Until the cleanup in step 4 has run, the restored text of every purged trace is in the database.
