@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/chat"
@@ -42,6 +43,23 @@ type Imported struct {
 	Diagnostic        int
 	Skipped           []Skip
 	WorstCaseMicroUSD int64
+}
+
+// traceID derives an imported pair's trace ID from the run name and the line.
+// The store hands out work in trace ID order, and the seed and the trace ID
+// pick which of a pair's two prompts the judge gets first, so the same file
+// under the same run name is judged in the same sequence every time. The
+// fields are length-prefixed, and the result is a version 8 UUID.
+func traceID(run string, line int, raw []byte) string {
+	h := sha256.New()
+	for _, f := range [][]byte{[]byte("shadowlane import trace v1"), []byte(run), []byte(strconv.Itoa(line)), raw} {
+		fmt.Fprintf(h, "%d:", len(f))
+		h.Write(f)
+	}
+	b := h.Sum(nil)[:16]
+	b[6] = (b[6] & 0x0f) | 0x80
+	b[8] = (b[8] & 0x3f) | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
 }
 
 // readPairs sanitizes every line as a capture would be. One masking session
@@ -103,7 +121,7 @@ func readPairs(cfg *config.Config, r *config.Run, data []byte) ([]store.Imported
 		reqJSON := chat.Marshal(req)
 		sum := sha256.Sum256(reqJSON)
 		t := &store.Trace{
-			ID: store.NewID(), CapturedAt: now, ExpiresAt: now.Add(cfg.Capture.Retention.Payloads.D()),
+			ID: traceID(r.Metadata.Name, i+1, raw), CapturedAt: now, ExpiresAt: now.Add(cfg.Capture.Retention.Payloads.D()),
 			Route: ImportRoute(r.Metadata.Name), StableRevision: r.Spec.Imported.StableRevision, PolicyRevision: cfg.Capture.PolicyRevision,
 			Model: req.Model, Stream: req.Stream, Fidelity: fidelity,
 			SizeBucket: funnel.BucketOf(int64(len(line.Request))).String(), HasTools: len(req.Tools) > 0,
