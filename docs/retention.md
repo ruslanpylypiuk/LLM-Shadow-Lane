@@ -20,11 +20,11 @@ The cost is lateness: a payload stays on disk until the end of the UTC day it ex
 
 `shadowlane purge --expired`, hourly in the chart (`cleanup.schedule`), as the user that owns the schema:
 
-1. removes candidate answers and judge detail whose payload has expired;
-2. drops the payload partitions whose day is over, and creates partitions up to the retention plus two days ahead;
-3. deletes expired rows from the default partition (see below);
-4. deletes trace metadata, runs and snapshots past the aggregate retention;
-5. deletes payloads again for every trace that was ever purged by hand, so a restore from backup does not bring them back;
+1. reapplies every recorded purge: for each trace in `purges` it does again what [`purge --trace`](#removing-one-trace) did. It runs first, so a later step that fails on its lock leaves no restored text in place, and a restored pending member ends as `purged` and not as `payload_expired` in step 6;
+2. removes candidate answers and judge detail whose payload has expired;
+3. drops the payload partitions whose day is over, and creates partitions up to the retention plus two days ahead;
+4. deletes expired rows from the default partition (see below);
+5. deletes trace metadata, runs and snapshots past the aggregate retention;
 6. marks work that can no longer run.
 
 Dropping or creating a partition needs a lock that conflicts with captures or with queries on the payload table. The job waits at most 5 seconds for it and otherwise fails, and the next run tries again. A capture that waits for the lock is not on the request path: the client already has its answer.
@@ -42,7 +42,19 @@ It ends by itself when that day's rows have expired and been deleted.
 
 ## Removing one trace
 
-`shadowlane purge --trace <id>` deletes the payload, the candidate answers and the judge detail of one trace at once, and records the purge. Counts stay. A report that was already exported still contains what it contained.
+`shadowlane purge --trace <id>` deletes the payload, the candidate answers, the judge replies and the member detail of one trace at once. A pending member of the trace ends as `not_run`/`purged` and its work is deleted, unless a worker holds the lease. The purge is recorded in `purges`, and every cleanup run does all of this again for every recorded trace. Outcomes, costs and the counts of outcomes stay. The report's judge block does not: it counts a purged reply as a failed call. A report that was already exported still contains what it contained.
+
+## Restoring from a backup
+
+The purge records are in the database that is restored. A backup taken before a purge does not hold that purge's record: the restore removes the record and brings back the trace's text. To keep every purge:
+
+1. Before the restore, save the purge records of the database that is being replaced:
+   `pg_dump --data-only --table=purges --inserts --on-conflict-do-nothing "$SHADOWLANE_DATABASE_URL" > purges.sql`
+2. Restore the backup. Do not start the proxy or the workers yet.
+3. Load the saved records: `psql "$SHADOWLANE_DATABASE_URL" -v ON_ERROR_STOP=1 -f purges.sql`. The backup already holds the records of purges made before it, and `--on-conflict-do-nothing` skips them. A dump without `--inserts` loads with `COPY`, which fails on the first of them and loads none. Use the `psql` that came with the `pg_dump` that wrote the file.
+4. Run `shadowlane purge --expired`, then start the proxy and the workers.
+
+A purge made after the last saved copy of `purges` is lost with a restore: its trace comes back with its text and stays. Until the cleanup in step 4 has run, the restored text of every purged trace is in the database.
 
 ## Upgrading from a schema without partitions
 
@@ -55,6 +67,7 @@ Rows that expire within two weeks of the migration land in day partitions. Later
 - [`partitions_test.go`](../internal/e2e/partitions_test.go): a payload lands in its day's partition; an expired day's partition is dropped with its payload and the derived candidate text; rows with no day partition go to the default partition and are deleted when expired; a day held by the default partition is skipped without an error; a second pass does nothing; a purge of one trace reaches into its partition.
 - The same file migrates a version-2 database that holds payloads and checks that each one is kept and where it lands.
 - `EXPLAIN ANALYZE` on PostgreSQL 17 with 20,000 payloads over 7 days: looking up one trace's payload scans 2 partitions out of 16, where the same query without the expiry condition in the join scans all 7 that hold rows.
+- [`restore_test.go`](../internal/e2e/restore_test.go): a judged trace of a scored run and a pending trace of another run are purged, their rows from before the purge are put back while the purge records stay, and the cleanup job removes the payload, the candidate answer, the judge replies and the member detail again and ends the pending member as `not_run`/`purged` with no work left. Counts and outcomes of finished members do not change, a judged trace that was not purged keeps its text, and a second pass writes no row.
 
 - On the kind demo: a database at version 2 with 200 payloads was upgraded in place by the chart's migration job. All 200 were kept, the proxy captured 40 more through its scoped user, and the cleanup job ran.
 

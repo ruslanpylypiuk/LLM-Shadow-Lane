@@ -853,21 +853,38 @@ func (s *Store) PurgeTrace(ctx context.Context, id string) error {
 		return err
 	}
 	defer tx.Rollback(ctx) //nolint:errcheck
+	if err := erase(ctx, tx, `$1::uuid`, id); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO purges (trace_id) VALUES ($1) ON CONFLICT (trace_id) DO UPDATE SET at = now()`, id); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// erase does what a purge does to each trace whose ID traces yields, a
+// parameter or a subquery: it deletes the payload and the text derived from
+// it, ends pending members unless a worker holds the lease, and deletes
+// unleased work. It writes only rows that still hold something to remove, so
+// erasing the same traces again writes nothing.
+func erase(ctx context.Context, tx pgx.Tx, traces string, args ...any) error {
 	for _, q := range []string{
-		`DELETE FROM trace_payloads WHERE trace_id = $1`,
-		`UPDATE answers SET answer = NULL WHERE trace_id = $1`,
-		`UPDATE attempts SET result = NULL WHERE trace_id = $1`,
-		`UPDATE run_members SET detail = NULL WHERE trace_id = $1`,
-		`UPDATE run_members SET outcome = 'not_run', reason = 'purged', finished_at = now() WHERE trace_id = $1 AND outcome IS NULL
-			AND NOT EXISTS (SELECT 1 FROM work w WHERE w.run_id = run_members.run_id AND w.trace_id = $1 AND w.lease_expires_at > now())`,
-		`DELETE FROM work WHERE trace_id = $1 AND (lease_expires_at IS NULL OR lease_expires_at < now())`,
-		`INSERT INTO purges (trace_id) VALUES ($1) ON CONFLICT (trace_id) DO UPDATE SET at = now()`,
+		`DELETE FROM trace_payloads WHERE trace_id IN (` + traces + `)`,
+		`UPDATE answers a SET answer = NULL FROM run_members m
+			WHERE m.trace_id IN (` + traces + `) AND a.run_id = m.run_id AND a.trace_id = m.trace_id AND a.answer IS NOT NULL`,
+		`UPDATE attempts a SET result = NULL FROM run_members m
+			WHERE m.trace_id IN (` + traces + `) AND a.run_id = m.run_id AND a.trace_id = m.trace_id AND a.result IS NOT NULL`,
+		`UPDATE run_members SET detail = NULL WHERE detail IS NOT NULL AND trace_id IN (` + traces + `)`,
+		`UPDATE run_members m SET outcome = 'not_run', reason = 'purged', finished_at = now()
+			WHERE m.outcome IS NULL AND m.trace_id IN (` + traces + `)
+			AND NOT EXISTS (SELECT 1 FROM work w WHERE w.run_id = m.run_id AND w.trace_id = m.trace_id AND w.lease_expires_at > now())`,
+		`DELETE FROM work WHERE (lease_expires_at IS NULL OR lease_expires_at < now()) AND trace_id IN (` + traces + `)`,
 	} {
-		if _, err := tx.Exec(ctx, q, id); err != nil {
+		if _, err := tx.Exec(ctx, q, args...); err != nil {
 			return err
 		}
 	}
-	return tx.Commit(ctx)
+	return nil
 }
 
 // PurgedTraces returns those of the given trace IDs that were purged by hand,
@@ -892,13 +909,26 @@ type Purged struct {
 	Rows int64
 }
 
-// PurgeExpired removes the text derived from expired payloads, drops the
-// payload partitions whose day is over, keeps partitions ready for the days
-// a payload captured now can expire on, deletes expired rows that had no day
-// partition, then trace metadata and snapshots older than the aggregate
-// retention, and reapplies logged purges.
+// PurgeExpired reapplies logged purges, removes the text derived from
+// expired payloads, drops the payload partitions whose day is over, keeps
+// partitions ready for the days a payload captured now can expire on, deletes
+// expired rows that had no day partition, then trace metadata and snapshots
+// older than the aggregate retention.
 func (s *Store) PurgeExpired(ctx context.Context, payloads, aggregates time.Duration) (Purged, error) {
 	var p Purged
+	// First: a later step can fail on its lock timeout, and Sweep would end a
+	// restored purged member as payload_expired instead of purged.
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return p, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	if err := erase(ctx, tx, `SELECT trace_id FROM purges`); err != nil {
+		return p, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return p, err
+	}
 	if _, err := s.pool.Exec(ctx, `UPDATE answers a SET answer = NULL FROM trace_payloads p
 		WHERE a.trace_id = p.trace_id AND p.expires_at <= now() AND a.answer IS NOT NULL`); err != nil {
 		return p, err
@@ -923,9 +953,6 @@ func (s *Store) PurgeExpired(ctx context.Context, payloads, aggregates time.Dura
 		if _, err := s.pool.Exec(ctx, q, aggregates); err != nil {
 			return p, err
 		}
-	}
-	if _, err := s.pool.Exec(ctx, `DELETE FROM trace_payloads p USING purges g WHERE p.trace_id = g.trace_id`); err != nil {
-		return p, err
 	}
 	return p, s.Sweep(ctx)
 }
