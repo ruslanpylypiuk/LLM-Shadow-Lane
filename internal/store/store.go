@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/migrations"
@@ -287,6 +288,13 @@ func (s *Store) ImportRun(ctx context.Context, r *Run, pairs []ImportedPair) (*R
 		{"answers", []string{"run_id", "trace_id", "status", "answer", "prompt_tokens", "completion_tokens"}, answers},
 	} {
 		if _, err := tx.CopyFrom(ctx, pgx.Identifier{c.table}, c.cols, pgx.CopyFromRows(c.rows)); err != nil {
+			// An imported trace ID follows from the run name and the line,
+			// and deleting a run does not delete its traces, so the traces
+			// of an earlier run of this name can outlive it.
+			var pg *pgconn.PgError
+			if c.table == "traces" && errors.As(err, &pg) && pg.Code == "23505" { // unique_violation
+				return nil, fmt.Errorf("%w: the traces of an earlier import of these lines under run name %q are still stored", ErrState, r.Name)
+			}
 			return nil, fmt.Errorf("%s: %w", c.table, err)
 		}
 	}
@@ -860,6 +868,17 @@ func (s *Store) PurgeTrace(ctx context.Context, id string) error {
 		}
 	}
 	return tx.Commit(ctx)
+}
+
+// PurgedTraces returns those of the given trace IDs that were purged by hand,
+// in the order given.
+func (s *Store) PurgedTraces(ctx context.Context, ids []string) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT i.id::text FROM unnest($1::uuid[]) WITH ORDINALITY AS i(id, n)
+		JOIN purges g ON g.trace_id = i.id ORDER BY i.n`, ids)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
 }
 
 // Purged is what one cleanup pass did.

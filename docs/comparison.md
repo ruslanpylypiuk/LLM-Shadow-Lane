@@ -182,7 +182,7 @@ Two pairs contain an email address. shadowlane masks them and keeps masked pairs
 
 Both tools decline to recommend Q4_K_M, and both are right to. They differ in what they show. Lens reports a mean difference of -0.40 with the judge's inconsistency folded into it. shadowlane reports that 10 of the 16 pairs it had to judge are unresolved and that the judge is uncalibrated, and gives a rate only for the pairs that held. With this judge neither number is evidence about the model.
 
-A later import of the same Q4_K_M file gave 2 worse in 19, not 1 in 18. One pair's verdict depends on which of its two judge prompts is sent first, and an import decides that anew. [Re-scoring a run](rescore.md#a-run-with-a-real-judge) has the measurement.
+A later import of the same Q4_K_M file gave 2 worse in 19, not 1 in 18. One pair's verdict depends on which of its two judge prompts is sent first, and at the time each import decided that anew. [Re-scoring a run](rescore.md#a-run-with-a-real-judge) has the measurement.
 
 ### What each tool has that the other lacks
 

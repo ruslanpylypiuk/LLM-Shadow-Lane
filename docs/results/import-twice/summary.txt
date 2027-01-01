@@ -1,0 +1,12 @@
+first vs second
+  trace IDs equal                      30 of 30
+  judged pairs at the same position    18 of 18
+  replies that differ, same sequence   0 of 36
+  replies that differ, other sequence  0 of 0
+  pairs whose outcome differs          0 of 30
+first vs other-name
+  trace IDs equal                      0 of 30
+  judged pairs at the same position    0 of 18
+  replies that differ, same sequence   0 of 20
+  replies that differ, other sequence  2 of 16
+  pairs whose outcome differs          1 of 30 [23]

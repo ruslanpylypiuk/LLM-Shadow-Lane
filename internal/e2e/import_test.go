@@ -4,13 +4,18 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"io"
+	"net/http"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/santhosh-tekuri/jsonschema/v6"
 
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/chat"
+	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/config"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/fixture"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/plan"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/store"
@@ -218,5 +223,167 @@ spec:
 	}
 	if err := schema.Validate(doc); err != nil {
 		t.Fatalf("the report of an import does not match the schema: %v", err)
+	}
+}
+
+// recorder passes requests to a fixture server and keeps the body of every
+// chat completion request in the order it arrived.
+type recorder struct {
+	next   http.Handler
+	mu     sync.Mutex
+	bodies []string
+}
+
+func (rec *recorder) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/v1/chat/completions" {
+		b, err := io.ReadAll(r.Body)
+		if err != nil {
+			http.Error(w, "read error", http.StatusBadRequest)
+			return
+		}
+		rec.mu.Lock()
+		rec.bodies = append(rec.bodies, string(b))
+		rec.mu.Unlock()
+		r.Body = io.NopCloser(bytes.NewReader(b))
+	}
+	rec.next.ServeHTTP(w, r)
+}
+
+// judgedPairs is a file of one pair for each text case of the corpus. One
+// answer of each pair is wrong, so the checks pass it and the judge decides.
+func judgedPairs(cases []fixture.Case) []byte {
+	wrong := chat.Answer{Content: "something else", FinishReason: "stop"}
+	var lines []string
+	for _, c := range cases {
+		if c.Kind != "text" {
+			continue
+		}
+		if len(lines)%2 == 0 {
+			lines = append(lines, pairLine(c, c.Answer, wrong))
+		} else {
+			lines = append(lines, pairLine(c, wrong, c.Answer))
+		}
+	}
+	return []byte(strings.Join(lines, "\n") + "\n")
+}
+
+// userPrompt is the last message of a chat completion request body.
+func userPrompt(t *testing.T, body string) string {
+	t.Helper()
+	req, _, err := chat.ParseRequest([]byte(body))
+	if err != nil || len(req.Messages) == 0 {
+		t.Fatalf("a judge request that is not a chat completion request: %v", err)
+	}
+	return req.Messages[len(req.Messages)-1].Content.String()
+}
+
+// The same file under the same run spec, imported into two empty databases,
+// sends the judge the same prompts in the same sequence.
+func TestImportIsJudgedInTheSameSequence(t *testing.T) {
+	ctx := context.Background()
+	var sequences [2][]string
+	for i := range sequences {
+		w := newWorld(t, nil)
+		rec := &recorder{next: fixture.NewServer(fixture.Options{Profile: "judge", Cases: w.cases})}
+		w.cfg.Endpoints["recorded"] = config.Endpoint{BaseURL: serve(t, rec), Timeout: config.Duration(10 * time.Second)}
+		spec := strings.NewReplacer("import-1", "same-file", "endpoint: judge", "endpoint: recorded").Replace(importSpec)
+		run, _, err := plan.Import(ctx, w.st, w.cfg, runSpec(t, spec), judgedPairs(w.cases))
+		if err != nil {
+			t.Fatal(err)
+		}
+		// One goroutine, as worker.concurrency defaults to, works the
+		// members one at a time in the order the store hands them out.
+		w.workWith("same-file", 1)
+		got := verdicts(t, w.st, run.ID)
+		if len(got) != 16 {
+			t.Fatalf("%d members, want the 16 text cases: %v", len(got), got)
+		}
+		for line, v := range got {
+			if want := []string{"regression/", "improvement/"}[(line-1)%2]; !strings.HasPrefix(v, want) || !strings.HasSuffix(v, "/judge") {
+				t.Fatalf("line %d: %q, want a %s decided by the judge", line, v, want)
+			}
+		}
+		sequences[i] = rec.bodies
+	}
+	a, b := sequences[0], sequences[1]
+	if len(a) != 32 || len(b) != 32 {
+		t.Fatalf("the judge received %d and %d requests, want 2 orders for each of 16 pairs", len(a), len(b))
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			t.Fatalf("judge request %d of 32 differs between the two imports:\n%s\n%s", i+1, userPrompt(t, a[i]), userPrompt(t, b[i]))
+		}
+	}
+}
+
+// Another run name imports the same file next to the first. The same name
+// again, after the run row is gone but while its traces are stored, is
+// refused with a reason.
+func TestImportTraceIDsFollowTheRunName(t *testing.T) {
+	ctx := context.Background()
+	w := newWorld(t, nil)
+	data := judgedPairs(w.cases)
+	named := func(name string) *config.Run { return runSpec(t, strings.Replace(importSpec, "import-1", name, 1)) }
+	first, _, err := plan.Import(ctx, w.st, w.cfg, named("first"), data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, _, err := plan.Import(ctx, w.st, w.cfg, named("second"), data)
+	if err != nil || second.Admitted != first.Admitted {
+		t.Fatalf("the same file under another run name: %+v, %v", second, err)
+	}
+
+	conn, err := pgx.Connect(ctx, w.db.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close(ctx)
+	if _, err := conn.Exec(ctx, `DELETE FROM runs WHERE id = $1`, first.ID); err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = plan.Import(ctx, w.st, w.cfg, named("first"), data)
+	if !errors.Is(err, store.ErrState) || !strings.Contains(err.Error(), `the traces of an earlier import of these lines under run name "first" are still stored`) {
+		t.Fatalf("importing again while the earlier traces are stored: %v, want ErrState that says so", err)
+	}
+	if _, err := w.st.Run(ctx, "first"); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("a refused import created a run: %v", err)
+	}
+}
+
+// A purge lasts longer than the trace it names. The same line under the same
+// run name gets the same trace ID, so importing it again is refused.
+func TestImportRefusesAPurgedLine(t *testing.T) {
+	ctx := context.Background()
+	w := newWorld(t, nil)
+	data := judgedPairs(w.cases)
+	spec := func() *config.Run { return runSpec(t, importSpec) }
+	run, _, err := plan.Import(ctx, w.st, w.cfg, spec(), data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, err := pgx.Connect(ctx, w.db.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close(ctx)
+	var victim string
+	if err := conn.QueryRow(ctx, `SELECT trace_id::text FROM run_members WHERE run_id = $1 AND ordinal = 3`, run.ID).Scan(&victim); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.st.PurgeTrace(ctx, victim); err != nil {
+		t.Fatal(err)
+	}
+	// What retention does once the traces and the run are old enough.
+	for _, q := range []string{`DELETE FROM traces WHERE route = 'import/' || $1`, `DELETE FROM runs WHERE name = $1`} {
+		if _, err := conn.Exec(ctx, q, run.Name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, _, err = plan.Import(ctx, w.st, w.cfg, spec(), data)
+	if !errors.Is(err, store.ErrState) || !strings.HasSuffix(err.Error(), "stay purged under it: 3") {
+		t.Fatalf("importing a purged line again: %v, want ErrState that names line 3", err)
+	}
+	if _, err := w.st.Run(ctx, run.Name); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("a refused import created a run: %v", err)
 	}
 }

@@ -352,14 +352,18 @@ func wait(t *testing.T, what string, cond func() bool) {
 }
 
 // work runs a worker until the named run is sealed.
-func (w *world) work(name string) {
+func (w *world) work(name string) { w.workWith(name, 4) }
+
+// workWith runs a worker with this many goroutines until the named run is
+// sealed.
+func (w *world) workWith(name string, goroutines int) {
 	w.t.Helper()
 	client, err := runner.NewClient(w.cfg.Endpoints)
 	if err != nil {
 		w.t.Fatal(err)
 	}
 	wk := &runner.Worker{Store: w.worker, Client: client, Policy: privacy.NewPolicy(w.cfg.Capture.Mask, w.cfg.Capture.DropOn),
-		Owner: "test", Lease: time.Minute, Workers: 4, Log: quiet, Metrics: runner.NewMetrics(prometheus.NewRegistry()), Tracer: w.tracer}
+		Owner: "test", Lease: time.Minute, Workers: goroutines, Log: quiet, Metrics: runner.NewMetrics(prometheus.NewRegistry()), Tracer: w.tracer}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() { wk.Run(ctx); close(done) }()
