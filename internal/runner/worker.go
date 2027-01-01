@@ -323,6 +323,10 @@ func (w *Worker) process(ctx context.Context, l *store.Lease, rs *runState, m *s
 
 	var candidate chat.Answer
 	switch {
+	case m.Answer == nil && spec.AnswersGiven():
+		// A rescore's frozen spec names its source's candidate endpoint, so
+		// this case has to come before the one that calls it.
+		return w.finish(ctx, l, notRun("no_stored_answer"))
 	case m.Answer == nil:
 		if !w.Client.Has(spec.Candidate.Endpoint) {
 			return w.finish(ctx, l, notRun("unknown_endpoint"))

@@ -1,0 +1,11 @@
+# The same judge, rubric and seed as lens-aa, asked again about the same stored answers.
+apiVersion: shadowlane.dev/v1alpha1
+kind: Run
+metadata: {name: lens-aa-retest}
+spec:
+  mode: rescore
+  rescored: {run: lens-aa}
+  judge: {endpoint: judge, model: phi-4-mini-instruct-q4_k_m, maxOutputTokens: 64, structuredOutput: true}
+  limits: {deadline: 6h, maxMembers: 1000, concurrency: 1, requestsPerMinute: 600}
+  prices: {revision: self-hosted}
+  seed: 42

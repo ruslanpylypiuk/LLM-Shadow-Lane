@@ -296,6 +296,81 @@ func (s *Store) ImportRun(ctx context.Context, r *Run, pairs []ImportedPair) (*R
 	return s.Run(ctx, r.Name)
 }
 
+// RescoreRun creates a run that scores the answers of a sealed run again. It
+// copies every member of the source, so coverage keeps the source's
+// denominator, and every answer with its timings, usage and error. It writes
+// no trace: the members point at the source's traces.
+func (s *Store) RescoreRun(ctx context.Context, r *Run, sourceID string) (*Run, error) {
+	tx, err := s.pool.Begin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+	var name, status string
+	err = tx.QueryRow(ctx, `SELECT name, status FROM runs WHERE id = $1 FOR SHARE`, sourceID).Scan(&name, &status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("source run %s: %w", sourceID, ErrNotFound)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if status != "sealed" {
+		return nil, fmt.Errorf("%w: run %q is %s, and only a sealed run can be scored again", ErrState, name, status)
+	}
+	if existing, err := insertRun(ctx, tx, r, 0); err != nil || existing != nil {
+		return existing, err
+	}
+	tag, err := tx.Exec(ctx, `INSERT INTO run_members (run_id, trace_id, ordinal, cohort)
+		SELECT $1, trace_id, ordinal, cohort FROM run_members WHERE run_id = $2`, r.ID, sourceID)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO work (run_id, trace_id) SELECT run_id, trace_id FROM run_members WHERE run_id = $1`, r.ID); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO answers (run_id, trace_id, status, error_class, http_status, answer,
+		first_byte_ms, ttft_ms, total_ms, queue_ms, prompt_tokens, completion_tokens, created_at)
+		SELECT $1, trace_id, status, error_class, http_status, answer,
+		first_byte_ms, ttft_ms, total_ms, queue_ms, prompt_tokens, completion_tokens, created_at
+		FROM answers WHERE run_id = $2`, r.ID, sourceID); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE runs SET admitted = $2 WHERE id = $1`, r.ID, tag.RowsAffected()); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return nil, err
+	}
+	return s.Run(ctx, r.Name)
+}
+
+// PairSizes lists the members of a run that another run could score again:
+// those whose request, stable answer and candidate answer can all still be
+// read.
+func (s *Store) PairSizes(ctx context.Context, runID string) ([]PairSize, error) {
+	rows, err := s.pool.Query(ctx, `
+		SELECT octet_length(p.request), octet_length(p.answer), octet_length(a.answer), p.expires_at
+		FROM run_members m
+		JOIN traces t ON t.id = m.trace_id
+		JOIN trace_payloads p ON p.trace_id = t.id AND p.expires_at = t.expires_at AND p.expires_at > now()
+		JOIN answers a ON a.run_id = m.run_id AND a.trace_id = m.trace_id
+		WHERE m.run_id = $1 AND a.status = 'ok' AND a.answer IS NOT NULL
+		ORDER BY m.ordinal`, runID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []PairSize
+	for rows.Next() {
+		var p PairSize
+		if err := rows.Scan(&p.RequestBytes, &p.StableBytes, &p.CandidateBytes, &p.ExpiresAt); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
 // CloseRun stops admission. Admitted members keep draining.
 func (s *Store) CloseRun(ctx context.Context, name string) error {
 	tag, err := s.pool.Exec(ctx, `UPDATE runs SET status = 'closed', closed_at = now() WHERE name = $1 AND status = 'open'`, name)

@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// Run is the document given to `shadowlane open`, `shadowlane replay` or
-// `shadowlane import`.
+// Run is the document given to `shadowlane open`, `shadowlane replay`,
+// `shadowlane import` or `shadowlane rescore`.
 // It is frozen with a digest when the run starts.
 type Run struct {
 	APIVersion string      `yaml:"apiVersion" json:"apiVersion"`
@@ -27,6 +27,7 @@ type RunSpec struct {
 	Traffic        string          `yaml:"traffic" json:"traffic"`
 	Source         *Source         `yaml:"source" json:"source,omitempty"`
 	Imported       *Imported       `yaml:"imported" json:"imported,omitempty"`
+	Rescored       *Rescored       `yaml:"rescored" json:"rescored,omitempty"`
 	Candidate      Candidate       `yaml:"candidate" json:"candidate"`
 	Judge          *Judge          `yaml:"judge" json:"judge,omitempty"`
 	Limits         Limits          `yaml:"limits" json:"limits"`
@@ -58,6 +59,19 @@ type Imported struct {
 	Lines      int            `yaml:"-" json:"lines,omitempty"`
 	Skipped    map[string]int `yaml:"-" json:"skipped,omitempty"`
 }
+
+// Rescored names the sealed run whose answers this run scores again.
+type Rescored struct {
+	Run string `yaml:"run" json:"run"`
+	// Filled in when the run is created and frozen with the spec.
+	RunID      string `yaml:"-" json:"runId,omitempty"`
+	Mode       string `yaml:"-" json:"mode,omitempty"`
+	SpecDigest string `yaml:"-" json:"specDigest,omitempty"`
+}
+
+// AnswersGiven is true for a run that scores answers it is given and calls
+// no candidate: an import, or a rescore of another run.
+func (s RunSpec) AnswersGiven() bool { return s.Mode == "import" || s.Mode == "rescore" }
 
 type Candidate struct {
 	Endpoint  string    `yaml:"endpoint" json:"endpoint"`
@@ -149,7 +163,9 @@ func ParseRun(data []byte) (*Run, error) {
 		return nil, fmt.Errorf("run: %w", err)
 	}
 	s := &r.Spec
-	def(&s.Traffic, "real")
+	if s.Mode != "rescore" {
+		def(&s.Traffic, "real")
+	}
 	defInt(&s.Limits.Concurrency, 1)
 	if s.Judge != nil {
 		def(&s.Judge.Rubric, "default-v1")
@@ -198,17 +214,36 @@ func (r *Run) Validate() error {
 		if s.Imported == nil || s.Imported.StableRevision == "" {
 			add("spec.imported.stableRevision is required for import: name what produced the stable answers")
 		}
+	case "rescore":
+		if s.Source != nil {
+			add("spec.source is only valid for replay")
+		}
+		if s.Rescored == nil || !aliasRE.MatchString(s.Rescored.Run) {
+			add("spec.rescored.run is required for rescore: name the sealed run whose answers to score again")
+		}
 	default:
-		add("spec.mode must be shadow, replay or import")
+		add("spec.mode must be shadow, replay, import or rescore")
 	}
 	if s.Imported != nil && s.Mode != "import" {
 		add("spec.imported is only valid for import")
 	}
-	if s.Traffic != "real" && s.Traffic != "synthetic" && s.Traffic != "fixture" {
+	if s.Rescored != nil && s.Mode != "rescore" {
+		add("spec.rescored is only valid for rescore")
+	}
+	switch {
+	case s.Mode == "rescore":
+		if s.Traffic != "" {
+			add("spec.traffic: a rescore takes the traffic of the run it scores again")
+		}
+	case s.Traffic != "real" && s.Traffic != "synthetic" && s.Traffic != "fixture":
 		add("spec.traffic must be real, synthetic or fixture")
 	}
 	c := s.Candidate
 	switch {
+	case s.Mode == "rescore":
+		if c != (Candidate{}) {
+			add("spec.candidate: a rescore takes the candidate of the run it scores again")
+		}
 	case s.Mode == "import":
 		// An imported run calls no candidate, so an endpoint or a treatment
 		// here would describe something that did not happen.
@@ -240,9 +275,9 @@ func (r *Run) Validate() error {
 		add("spec.limits.requestsPerMinute must be at least 1")
 	}
 	switch {
-	case s.Mode == "import":
+	case s.AnswersGiven():
 		if l.MaxOutputTokens != 0 {
-			add("spec.limits.maxOutputTokens limits candidate calls, and import makes none")
+			add("spec.limits.maxOutputTokens limits candidate calls, and %s makes none", s.Mode)
 		}
 	case l.MaxOutputTokens < 1 || l.MaxOutputTokens > 65536:
 		add("spec.limits.maxOutputTokens must be 1..65536")
@@ -258,8 +293,8 @@ func (r *Run) Validate() error {
 			add("spec.prices.%s must not be negative", name)
 		}
 	}
-	if s.Mode == "import" && (s.Prices.Stable != (Price{}) || s.Prices.Candidate != (Price{})) {
-		add("spec.prices: import prices only the judge, since it makes no other call")
+	if s.AnswersGiven() && (s.Prices.Stable != (Price{}) || s.Prices.Candidate != (Price{})) {
+		add("spec.prices: %s prices only the judge, since it makes no other call", s.Mode)
 	}
 	paid := s.Prices.Candidate != (Price{}) || s.Prices.Judge != (Price{})
 	if paid && l.MaxSpendMicroUSD == 0 {

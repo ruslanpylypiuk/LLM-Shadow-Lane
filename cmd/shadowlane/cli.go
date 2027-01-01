@@ -108,7 +108,7 @@ func runOpen(ctx context.Context, args []string) error {
 		return err
 	}
 	if r.Spec.Mode != "shadow" {
-		return errors.New("open starts shadow runs; use replay or import for the other modes")
+		return errors.New("open starts shadow runs; use replay, import or rescore for the other modes")
 	}
 	if !cfg.Capture.Enabled {
 		return errors.New("capture is disabled in the deployment config, so a shadow run would admit nothing")
@@ -275,6 +275,50 @@ func runImport(ctx context.Context, args []string) error {
 		res.Lines, run.Admitted, res.Primary, res.Diagnostic, len(res.Skipped))
 	fmt.Printf("expected calls    0 candidate, at most %d judge\nworst-case spend  %d micro-USD of %d allowed\n",
 		judgeCalls(r, run.Admitted), res.WorstCaseMicroUSD, r.Spec.Limits.MaxSpendMicroUSD)
+	fmt.Printf("run %s is %s and waits for a worker: shadowlane status --wait 1h %s\n", run.Name, run.Status, run.Name)
+	return nil
+}
+
+func runRescore(ctx context.Context, args []string) error {
+	c := newFlags("rescore")
+	runFile := c.fs.String("f", "", "run spec with mode: rescore")
+	if err := c.fs.Parse(args); err != nil {
+		return err
+	}
+	cfg, err := c.loadConfig()
+	if err != nil {
+		return err
+	}
+	r, err := loadRun(*runFile)
+	if err != nil {
+		return err
+	}
+	st, err := c.open(ctx, 2)
+	if err != nil {
+		return err
+	}
+	defer st.Close()
+	run, res, err := plan.Rescore(ctx, st, cfg, r)
+	if err != nil {
+		return err
+	}
+	source := r.Spec.Rescored.Run
+	if res == nil {
+		fmt.Printf("run %s already scores the answers of run %s again: %d members, nothing was added\n", run.Name, source, run.Admitted)
+		return nil
+	}
+	fmt.Printf("members           %d, copied from run %s\nscorable          %d", res.Members, source, res.Scorable)
+	if n := res.Members - res.Scorable; n > 0 {
+		fmt.Printf(" (%d will not be judged: the answer failed, is missing or has expired)", n)
+	}
+	fmt.Println()
+	fmt.Printf("expected calls    0 candidate, at most %d judge\nworst-case spend  %d micro-USD of %d allowed\n",
+		judgeCalls(r, res.Scorable), res.WorstCaseMicroUSD, r.Spec.Limits.MaxSpendMicroUSD)
+	fmt.Printf("payloads expire   from %s\n", res.EarliestExpiry.UTC().Format(time.RFC3339))
+	if res.EarliestExpiry.Before(run.Deadline) {
+		fmt.Printf("                  That is before the run's deadline of %s. A member a worker has not reached by then is not run.\n",
+			run.Deadline.UTC().Format(time.RFC3339))
+	}
 	fmt.Printf("run %s is %s and waits for a worker: shadowlane status --wait 1h %s\n", run.Name, run.Status, run.Name)
 	return nil
 }

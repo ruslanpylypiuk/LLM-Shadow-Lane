@@ -46,7 +46,7 @@ type Trace struct {
 type Run struct {
 	ID             string
 	Name           string
-	Mode           string // shadow | replay | import
+	Mode           string // shadow | replay | import | rescore
 	Status         string // open | closed | sealed | cancelled
 	Spec           []byte // frozen JSON of config.Run
 	SpecDigest     string
@@ -80,6 +80,14 @@ type ImportedPair struct {
 	Ordinal int
 	Cohort  string
 	Answer  *Answer
+}
+
+// PairSize is one row of PairSizes.
+type PairSize struct {
+	RequestBytes   int
+	StableBytes    int
+	CandidateBytes int
+	ExpiresAt      time.Time
 }
 
 // Lease is a worker's claim on one member. Token fences stale writers.
