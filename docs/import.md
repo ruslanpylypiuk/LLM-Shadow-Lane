@@ -62,11 +62,16 @@ Importing the same file under the same spec again changes nothing and says so. A
 | `unreadable_stable`, `unreadable_candidate` | Not a response body with one choice and a `finish_reason` |
 | `secret` | A credential pattern in the request or in either answer |
 
-The same file under the same run name is judged in the same sequence every time. A pair's trace ID is derived from the run name, the line number and the line. The worker takes members in trace ID order, and the seed and the trace ID decide which of a pair's two prompts the judge gets first. With one worker goroutine (`worker.concurrency: 1`, the default, in one replica) the judge receives the same prompts in the same order. Another run name gives other trace IDs and so another sequence. To score the same answers under another judge or seed, [rescore](rescore.md) the sealed import: a rescore keeps its source's trace IDs.
+The same file under the same run name is judged in the same sequence every time, when the database holds no other pending work, one worker goroutine does the scoring (`worker.concurrency: 1`, the default, in one replica) and no judge call is retried. A pair's trace ID is derived from the run name, the line number and the bytes of the line. The worker takes members in trace ID order, and the seed and the trace ID decide which of a pair's two prompts the judge gets first.
+
+- More worker goroutines keep each pair's own two prompts in the same sequence and change how the pairs interleave. A retried call puts its pair later in the order.
+- Another run name gives other trace IDs and so another sequence.
+- An edit to one line changes that line's ID only. Adding or removing a line, a blank one included, moves every line below it and changes their IDs. So does a change of line endings.
+- To score the same answers under another judge or seed, [rescore](rescore.md) the sealed import. A rescore keeps its source's trace IDs.
 
 Because the ID follows from the name and the line, two imports are refused:
 
-- A line that `shadowlane purge --trace` removed from an earlier import stays purged under that run name. The error names the lines. Remove them from the file, or import under another run name.
+- A line that `shadowlane purge --trace` removed from an earlier import, at the same line number and with the same bytes, is refused under that run name. The error names the lines. Without this the pair would be stored again and then lose its request at the next cleanup. It is not a filter on content: the same text on another line or under another run name is imported.
 - If the run row of an earlier import under the same name was deleted by hand while its traces are still stored, its pairs would get the same trace IDs.
 
 ## What an imported run cannot say
