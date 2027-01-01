@@ -349,3 +349,41 @@ func TestImportTraceIDsFollowTheRunName(t *testing.T) {
 		t.Fatalf("a refused import created a run: %v", err)
 	}
 }
+
+// A purge lasts longer than the trace it names. The same line under the same
+// run name gets the same trace ID, so importing it again is refused.
+func TestImportRefusesAPurgedLine(t *testing.T) {
+	ctx := context.Background()
+	w := newWorld(t, nil)
+	data := judgedPairs(w.cases)
+	spec := func() *config.Run { return runSpec(t, importSpec) }
+	run, _, err := plan.Import(ctx, w.st, w.cfg, spec(), data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conn, err := pgx.Connect(ctx, w.db.String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close(ctx)
+	var victim string
+	if err := conn.QueryRow(ctx, `SELECT trace_id::text FROM run_members WHERE run_id = $1 AND ordinal = 3`, run.ID).Scan(&victim); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.st.PurgeTrace(ctx, victim); err != nil {
+		t.Fatal(err)
+	}
+	// What retention does once the traces and the run are old enough.
+	for _, q := range []string{`DELETE FROM traces WHERE route = 'import/' || $1`, `DELETE FROM runs WHERE name = $1`} {
+		if _, err := conn.Exec(ctx, q, run.Name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, _, err = plan.Import(ctx, w.st, w.cfg, spec(), data)
+	if !errors.Is(err, store.ErrState) || !strings.HasSuffix(err.Error(), "stay purged under it: 3") {
+		t.Fatalf("importing a purged line again: %v, want ErrState that names line 3", err)
+	}
+	if _, err := w.st.Run(ctx, run.Name); !errors.Is(err, store.ErrNotFound) {
+		t.Fatalf("a refused import created a run: %v", err)
+	}
+}

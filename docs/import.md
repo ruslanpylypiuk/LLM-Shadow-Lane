@@ -64,7 +64,10 @@ Importing the same file under the same spec again changes nothing and says so. A
 
 The same file under the same run name is judged in the same sequence every time. A pair's trace ID is derived from the run name, the line number and the line. The worker takes members in trace ID order, and the seed and the trace ID decide which of a pair's two prompts the judge gets first. With one worker goroutine (`worker.concurrency: 1`, the default, in one replica) the judge receives the same prompts in the same order. Another run name gives other trace IDs and so another sequence. To score the same answers under another judge or seed, [rescore](rescore.md) the sealed import: a rescore keeps its source's trace IDs.
 
-If the run row of an earlier import under the same name was deleted while its traces are still stored, the import is refused, because its pairs would get the same trace IDs.
+Because the ID follows from the name and the line, two imports are refused:
+
+- A line that `shadowlane purge --trace` removed from an earlier import stays purged under that run name. The error names the lines. Remove them from the file, or import under another run name.
+- If the run row of an earlier import under the same name was deleted by hand while its traces are still stored, its pairs would get the same trace IDs.
 
 ## What an imported run cannot say
 
@@ -82,7 +85,7 @@ Imported traces are stored under the route `import/<run name>`. No shadow run ad
 ## How it was checked
 
 - An end-to-end test imports eleven lines against PostgreSQL: six are scored (ties, a judged regression, a judged improvement, a schema violation, a masked pair in the diagnostic cohort) and four are skipped for three different reasons. It checks that no candidate or stable endpoint is called, that a second import of the file is a no-op, that an import over its budget stores nothing, and that a replay plan over the same window does not pick the traces up.
-- A second test imports a file of 16 pairs that the judge decides into two empty databases, scores each with one worker goroutine, and checks that the scripted judge receives the same 32 requests in the same order both times. A third imports the file under two run names into one database, deletes the first run's row, and checks that importing under that name again is refused and creates no run.
+- A second test imports a file of 16 pairs that the judge decides into two empty databases, scores each with one worker goroutine, and checks that the scripted judge receives the same 32 requests in the same order both times. A third imports the file under two run names into one database, deletes the first run's row, and checks that importing under that name again is refused and creates no run. A fourth purges one line of an import, deletes the traces and the run as retention would, and checks that importing the file again under that name is refused and names the line.
 - The command was run by hand against a scripted judge: import, a second import, a different file under the same name, a file with a bad line, then `status` and the three report formats.
 
 - With a real judge: the 60 answer pairs that the [LiteLLM Lens run](comparison.md#litellm-lens) scored were imported as two runs, one of them the noise floor of the other, and judged by Phi-4-mini on llama.cpp. 38 judge calls, none failed, both runs sealed in under 10 minutes ([specs and pairs](results/lens), [reports](results/lens/import)).

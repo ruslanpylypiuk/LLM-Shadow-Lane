@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/chat"
@@ -48,8 +49,7 @@ type Imported struct {
 // traceID derives an imported pair's trace ID from the run name and the line.
 // The store hands out work in trace ID order, and the seed and the trace ID
 // pick which of a pair's two prompts the judge gets first, so the same file
-// under the same run name is judged in the same sequence every time. The
-// fields are length-prefixed, and the result is a version 8 UUID.
+// under the same run name is judged in the same sequence every time.
 func traceID(run string, line int, raw []byte) string {
 	h := sha256.New()
 	for _, f := range [][]byte{[]byte("shadowlane import trace v1"), []byte(run), []byte(strconv.Itoa(line)), raw} {
@@ -189,6 +189,26 @@ func Import(ctx context.Context, st *store.Store, cfg *config.Config, r *config.
 		return nil, res, fmt.Errorf("the file holds %d usable pairs and spec.limits.maxMembers is %d", len(pairs), lim.MaxMembers)
 	case res.WorstCaseMicroUSD > lim.MaxSpendMicroUSD:
 		return nil, res, fmt.Errorf("%w: worst case %d, limit %d", ErrBudget, res.WorstCaseMicroUSD, lim.MaxSpendMicroUSD)
+	}
+	// A purge is recorded by trace ID and outlives the trace. A line that
+	// gets the same ID again would be stored and then half deleted by the
+	// next cleanup.
+	lines := map[string]int{}
+	ids := make([]string, len(pairs))
+	for i, p := range pairs {
+		ids[i], lines[p.Trace.ID] = p.Trace.ID, p.Ordinal
+	}
+	purged, err := st.PurgedTraces(ctx, ids)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(purged) > 0 {
+		at := make([]string, len(purged))
+		for i, id := range purged {
+			at[i] = strconv.Itoa(lines[id])
+		}
+		return nil, res, fmt.Errorf("%w: these lines were purged from an earlier import under run name %q and stay purged under it: %s",
+			store.ErrState, run.Name, strings.Join(at, ", "))
 	}
 	created, err := st.ImportRun(ctx, run, pairs)
 	return created, res, err

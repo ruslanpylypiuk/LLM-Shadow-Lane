@@ -870,6 +870,17 @@ func (s *Store) PurgeTrace(ctx context.Context, id string) error {
 	return tx.Commit(ctx)
 }
 
+// PurgedTraces returns those of the given trace IDs that were purged by hand,
+// in the order given.
+func (s *Store) PurgedTraces(ctx context.Context, ids []string) ([]string, error) {
+	rows, err := s.pool.Query(ctx, `SELECT i.id::text FROM unnest($1::uuid[]) WITH ORDINALITY AS i(id, n)
+		JOIN purges g ON g.trace_id = i.id ORDER BY i.n`, ids)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}
+
 // Purged is what one cleanup pass did.
 type Purged struct {
 	// PartitionsDropped counts day partitions removed whole. Their rows are
