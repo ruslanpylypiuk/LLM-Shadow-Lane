@@ -20,7 +20,7 @@ The cost is lateness: a payload stays on disk until the end of the UTC day it ex
 
 `shadowlane purge --expired`, hourly in the chart (`cleanup.schedule`), as the user that owns the schema:
 
-1. reapplies every recorded purge: for each trace in `purges` it deletes the payload, the candidate answers, the judge replies and the member detail, and ends pending members and deletes their work as [`purge --trace`](#removing-one-trace) does. Rows with nothing left to remove are not written. This step runs first, so that a later step that fails on its lock does not leave restored text in place, and so that step 6 does not end a restored pending member as `payload_expired`;
+1. reapplies every recorded purge: for each trace in `purges` it does again what [`purge --trace`](#removing-one-trace) did. It runs first, so a later step that fails on its lock leaves no restored text in place, and a restored pending member ends as `purged` and not as `payload_expired` in step 6;
 2. removes candidate answers and judge detail whose payload has expired;
 3. drops the payload partitions whose day is over, and creates partitions up to the retention plus two days ahead;
 4. deletes expired rows from the default partition (see below);
