@@ -87,6 +87,26 @@ Imported traces are stored under the route `import/<run name>`. No shadow run ad
 
 `import` creates a run, so it needs the connection of the user that owns the schema ([database roles](database-roles.md)).
 
+## The same file twice, with a real judge
+
+The 30 Q4_K_M pairs of the [LiteLLM Lens run](comparison.md#litellm-lens) were imported three times and judged by Phi-4-mini on llama.cpp at temperature 0, with one worker goroutine and the judge server restarted before each run. The first two imports used [the same spec](results/lens/import-q4.yaml) in two empty databases. The third used [another run name](results/import-twice/import-q4-other-name.yaml).
+
+| Compared with the first import | Same spec, second database | Other run name |
+|---|---|---|
+| Trace IDs that are equal | 30 of 30 | 0 of 30 |
+| Judged pairs at the same position in the run | 18 of 18 | 0 of 18 |
+| Pairs whose two prompts were sent in the other sequence | 0 of 18 | 8 of 18 |
+| Replies that differ, pair sent in the same sequence | 0 of 36 | 0 of 20 |
+| Replies that differ, pair sent in the other sequence | none sent | 2 of 16 |
+| Pairs whose outcome differs | 0 of 30 | 1 of 30 |
+| Regressions in that run's report | 2 of 19 | 1 of 18 |
+
+The two imports under the same spec match to the reply, and their reports show the same numbers. Under the other name one pair moved from a regression to unresolved. It is the pair that moved [before](rescore.md#a-run-with-a-real-judge).
+
+In the third run every judged pair came at another position, and no reply to a pair sent in the same sequence changed. What changed replies here was the sequence of a pair's own two prompts, not the order of the pairs. That is one run of 18 judged pairs with one judge.
+
+[`compare.py`](results/import-twice/compare.py) produces these counts from [`verdicts.jsonl`](results/import-twice/verdicts.jsonl), and its output is in [`summary.txt`](results/import-twice/summary.txt). The [three reports](results/import-twice) are next to it.
+
 ## How it was checked
 
 - An end-to-end test imports eleven lines against PostgreSQL: six are scored (ties, a judged regression, a judged improvement, a schema violation, a masked pair in the diagnostic cohort) and four are skipped for three different reasons. It checks that no candidate or stable endpoint is called, that a second import of the file is a no-op, that an import over its budget stores nothing, and that a replay plan over the same window does not pick the traces up.
@@ -94,5 +114,6 @@ Imported traces are stored under the route `import/<run name>`. No shadow run ad
 - The command was run by hand against a scripted judge: import, a second import, a different file under the same name, a file with a bad line, then `status` and the three report formats.
 
 - With a real judge: the 60 answer pairs that the [LiteLLM Lens run](comparison.md#litellm-lens) scored were imported as two runs, one of them the noise floor of the other, and judged by Phi-4-mini on llama.cpp. 38 judge calls, none failed, both runs sealed in under 10 minutes ([specs and pairs](results/lens), [reports](results/lens/import)).
+- With a real judge, twice: [the same file under the same spec](#the-same-file-twice-with-a-real-judge) in two empty databases, 36 judge calls each, matched in trace IDs, in the order of the calls and in every reply.
 
 Not checked: a large file. The file is read into memory and written in one transaction.
