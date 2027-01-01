@@ -217,6 +217,57 @@ func TestUnknownDispatchCancelAndPurge(t *testing.T) {
 	}
 }
 
+// A worker sends a call and dies. A purge of that trace must not end the
+// member as not_run: the call may have been billed.
+func TestPurgeKeepsAnUnsettledCallCounted(t *testing.T) {
+	for name, lease := range map[string]time.Duration{
+		"the lease ran out before the purge":           5 * time.Millisecond,
+		"the lease ran out before the cleanup reapply": 300 * time.Millisecond,
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx := context.Background()
+			st := newStore(t)
+			seed(t, st, "r", 1, 1000)
+			l, err := st.Claim(ctx, "dead", lease, nil)
+			if err != nil || l == nil {
+				t.Fatal(l, err)
+			}
+			if err := st.Dispatch(ctx, l, store.KindCandidate, 50); err != nil {
+				t.Fatal(err)
+			}
+			if lease < 100*time.Millisecond {
+				time.Sleep(4 * lease)
+			}
+			if err := st.PurgeTrace(ctx, l.TraceID); err != nil {
+				t.Fatal(err)
+			}
+			if lease >= 100*time.Millisecond {
+				if got := outcomes(t, st, "r"); got["pending"] != 1 {
+					t.Fatalf("outcomes while the worker holds the lease = %v, want 1 pending", got)
+				}
+				time.Sleep(lease + 50*time.Millisecond)
+				if _, err := st.PurgeExpired(ctx, time.Hour, time.Hour); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if got := outcomes(t, st, "r"); got["unresolved/unknown_dispatch"] != 1 || len(got) != 1 {
+				t.Errorf("outcomes = %v, want 1 unresolved/unknown_dispatch", got)
+			}
+			run, _ := st.Run(ctx, "r")
+			rows, _ := st.Members(ctx, run.ID, false)
+			if a := rows[0].Attempts; len(a) != 1 || a[0].Status != store.AttemptUnknown {
+				t.Errorf("attempts = %+v, want one with status unknown", a)
+			}
+			if run.Reserved != 50 || run.Spent != 0 {
+				t.Errorf("reserved %d, spent %d, want 50 and 0", run.Reserved, run.Spent)
+			}
+			if l, _ := st.Claim(ctx, "late", time.Minute, nil); l != nil {
+				t.Error("the purged member is still handed out")
+			}
+		})
+	}
+}
+
 func TestExpiredPayloadsAreNotRun(t *testing.T) {
 	ctx := context.Background()
 	st := newStore(t)
