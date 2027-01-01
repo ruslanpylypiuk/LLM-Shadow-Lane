@@ -870,8 +870,10 @@ func (s *Store) PurgeTrace(ctx context.Context, id string) error {
 func erase(ctx context.Context, tx pgx.Tx, traces string, args ...any) error {
 	for _, q := range []string{
 		`DELETE FROM trace_payloads WHERE trace_id IN (` + traces + `)`,
-		`UPDATE answers SET answer = NULL WHERE answer IS NOT NULL AND trace_id IN (` + traces + `)`,
-		`UPDATE attempts SET result = NULL WHERE result IS NOT NULL AND trace_id IN (` + traces + `)`,
+		`UPDATE answers a SET answer = NULL FROM run_members m
+			WHERE m.trace_id IN (` + traces + `) AND a.run_id = m.run_id AND a.trace_id = m.trace_id AND a.answer IS NOT NULL`,
+		`UPDATE attempts a SET result = NULL FROM run_members m
+			WHERE m.trace_id IN (` + traces + `) AND a.run_id = m.run_id AND a.trace_id = m.trace_id AND a.result IS NOT NULL`,
 		`UPDATE run_members SET detail = NULL WHERE detail IS NOT NULL AND trace_id IN (` + traces + `)`,
 		`UPDATE run_members m SET outcome = 'not_run', reason = 'purged', finished_at = now()
 			WHERE m.outcome IS NULL AND m.trace_id IN (` + traces + `)
