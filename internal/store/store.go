@@ -865,15 +865,14 @@ func (s *Store) PurgeTrace(ctx context.Context, id string) error {
 // erase does what a purge does to each trace whose ID traces yields, a
 // parameter or a subquery: it deletes the payload and the text derived from
 // it, ends pending members unless a worker holds the lease, and deletes
-// unleased work. It writes only rows that still hold something to remove, so
-// erasing the same traces again writes nothing.
+// unleased work. A judge call's result stays: it is the parsed verdict, a
+// winner and reason codes, and holds no text. It writes only rows that still
+// hold something to remove, so erasing the same traces again writes nothing.
 func erase(ctx context.Context, tx pgx.Tx, traces string, args ...any) error {
 	for _, q := range []string{
 		`DELETE FROM trace_payloads WHERE trace_id IN (` + traces + `)`,
 		`UPDATE answers a SET answer = NULL FROM run_members m
 			WHERE m.trace_id IN (` + traces + `) AND a.run_id = m.run_id AND a.trace_id = m.trace_id AND a.answer IS NOT NULL`,
-		`UPDATE attempts a SET result = NULL FROM run_members m
-			WHERE m.trace_id IN (` + traces + `) AND a.run_id = m.run_id AND a.trace_id = m.trace_id AND a.result IS NOT NULL`,
 		`UPDATE run_members SET detail = NULL WHERE detail IS NOT NULL AND trace_id IN (` + traces + `)`,
 		// As in Sweep, a call that was sent and never settled may have been billed.
 		`WITH dead AS (

@@ -25,21 +25,20 @@ func (d payloadDB) text(sql string, args ...any) string {
 // textOf counts the rows that hold text of one trace.
 func (d payloadDB) textOf(id string) string {
 	d.t.Helper()
-	return d.text(`SELECT format('payload rows %s, candidate answers with text %s, judge replies with text %s, member rows with detail %s',
+	return d.text(`SELECT format('payload rows %s, candidate answers with text %s, member rows with detail %s',
 		(SELECT count(*) FROM trace_payloads WHERE trace_id = $1),
 		(SELECT count(*) FROM answers WHERE trace_id = $1 AND answer IS NOT NULL),
-		(SELECT count(*) FROM attempts WHERE trace_id = $1 AND result IS NOT NULL),
 		(SELECT count(*) FROM run_members WHERE trace_id = $1 AND detail IS NOT NULL))`, id)
 }
 
 // facts is everything a run holds apart from text: its counters, and each
-// member's outcome, calls, costs and answer metadata.
+// member's outcome, calls, costs, judge verdicts and answer metadata.
 func (d payloadDB) facts(runID string) string {
 	d.t.Helper()
 	return d.text(`SELECT string_agg(r, E'\n' ORDER BY r) FROM (
 		SELECT format('run %s %s %s %s %s', status, admitted, reserved_micro_usd, spent_micro_usd, sealed_at) AS r FROM runs WHERE id = $1
 		UNION ALL SELECT format('member %s %s %s %s %s %s %s', ordinal, trace_id, outcome, reason, source, codes, finished_at) FROM run_members WHERE run_id = $1
-		UNION ALL SELECT format('attempt %s %s %s %s %s %s', trace_id, kind, status, reserved_micro_usd, actual_micro_usd, error_class) FROM attempts WHERE run_id = $1
+		UNION ALL SELECT format('attempt %s %s %s %s %s %s %s', trace_id, kind, status, reserved_micro_usd, actual_micro_usd, error_class, result) FROM attempts WHERE run_id = $1
 		UNION ALL SELECT format('answer %s %s %s %s %s %s', trace_id, status, error_class, http_status, prompt_tokens, completion_tokens) FROM answers WHERE run_id = $1) s`, runID)
 }
 
@@ -74,8 +73,8 @@ func TestPurgeOutlastsARestore(t *testing.T) {
 	d := openPayloadDB(t, w.db.String())
 	judged := d.text(`SELECT trace_id::text FROM run_members WHERE run_id = $1 AND source = 'judge' ORDER BY ordinal LIMIT 1`, run.ID)
 	other := d.text(`SELECT trace_id::text FROM run_members WHERE run_id = $1 AND source = 'judge' ORDER BY ordinal OFFSET 1 LIMIT 1`, run.ID)
-	const full = "payload rows 1, candidate answers with text 1, judge replies with text 2, member rows with detail 1"
-	const none = "payload rows 0, candidate answers with text 0, judge replies with text 0, member rows with detail 0"
+	const full = "payload rows 1, candidate answers with text 1, member rows with detail 1"
+	const none = "payload rows 0, candidate answers with text 0, member rows with detail 0"
 	for _, id := range []string{judged, other} {
 		if got := d.textOf(id); got != full {
 			t.Fatalf("judged trace %s before the purge: %s, want %s", id, got, full)
