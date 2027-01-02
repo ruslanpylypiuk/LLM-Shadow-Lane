@@ -2,10 +2,15 @@ package e2e
 
 import (
 	"context"
+	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/chat"
+	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/eval"
 	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/plan"
+	"github.com/ruslanpylypiuk/LLM-Shadow-Lane/internal/store"
 )
 
 func (d payloadDB) text(sql string, args ...any) string {
@@ -131,5 +136,56 @@ func TestPurgeOutlastsARestore(t *testing.T) {
 	}
 	if d.written() != before {
 		t.Fatal("a second cleanup pass wrote rows")
+	}
+}
+
+// A purge removes a trace's text and leaves what the report counts. The
+// stored verdict of a judge call is a winner, reason codes and a position,
+// never text, so the report's judge block is the same after the purge.
+func TestPurgeKeepsTheJudgeVerdicts(t *testing.T) {
+	ctx := context.Background()
+	w := newWorld(t, nil)
+	run, _, err := plan.Import(ctx, w.st, w.cfg, runSpec(t, importSpec), judgedPairs(w.cases))
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.work(run.Name)
+	d := openPayloadDB(t, w.db.String())
+	decided := d.text(`SELECT trace_id::text FROM run_members WHERE run_id = $1 AND source = 'judge'
+		AND outcome IN ('regression', 'improvement') ORDER BY ordinal LIMIT 1`, run.ID)
+
+	judge := func() string {
+		t.Helper()
+		j := buildReport(t, w.st, run.Name, false).Evidence.Judge
+		if j == nil || j.Agreed == 0 || j.FirstPositionRate == nil {
+			t.Fatalf("judge block %+v, want agreed pairs and a first-position rate", j)
+		}
+		return string(chat.Marshal(j))
+	}
+	before := judge()
+	if err := w.st.PurgeTrace(ctx, decided); err != nil {
+		t.Fatal(err)
+	}
+	if got := judge(); got != before {
+		t.Errorf("judge block after purging a judged trace:\n%s\nwant:\n%s", got, before)
+	}
+
+	known := map[string]bool{}
+	for _, c := range eval.ReasonCodes {
+		known[c] = true
+	}
+	for _, kind := range []string{store.KindJudgeAB, store.KindJudgeBA} {
+		raw := d.text(`SELECT coalesce(result, '') FROM attempts WHERE trace_id = $1 AND kind = $2`, decided, kind)
+		var v eval.JudgeResult
+		dec := json.NewDecoder(strings.NewReader(raw))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&v); err != nil || (v.Winner != "stable" && v.Winner != "candidate") {
+			t.Errorf("stored %s verdict of the purged trace is %q, want a decisive verdict and nothing else", kind, raw)
+		}
+		for _, c := range v.Reasons {
+			if !known[c] {
+				t.Errorf("stored %s verdict of the purged trace has the reason %q, which is not a reason code", kind, c)
+			}
+		}
 	}
 }
