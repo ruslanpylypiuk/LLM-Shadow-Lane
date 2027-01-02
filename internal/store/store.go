@@ -874,23 +874,29 @@ func erase(ctx context.Context, tx pgx.Tx, traces string, args ...any) error {
 		`UPDATE answers a SET answer = NULL FROM run_members m
 			WHERE m.trace_id IN (` + traces + `) AND a.run_id = m.run_id AND a.trace_id = m.trace_id AND a.answer IS NOT NULL`,
 		`UPDATE run_members SET detail = NULL WHERE detail IS NOT NULL AND trace_id IN (` + traces + `)`,
-		// As in Sweep, a call that was sent and never settled may have been billed.
+		// Each work row is locked before its member's attempts and member row,
+		// the order of Sweep and of the workers' fenced writes: the other
+		// order deadlocks against them. A locked row is skipped, because the
+		// sweep or another purge is ending that member, or a worker is
+		// claiming or writing it. As in Sweep, a call that was sent and never
+		// settled may have been billed.
 		`WITH dead AS (
-				SELECT m.run_id, m.trace_id,
-					EXISTS (SELECT 1 FROM attempts a WHERE a.run_id = m.run_id AND a.trace_id = m.trace_id AND a.status = 'dispatched') AS dangling
-				FROM run_members m
-				WHERE m.outcome IS NULL AND m.trace_id IN (` + traces + `)
-				AND NOT EXISTS (SELECT 1 FROM work w WHERE w.run_id = m.run_id AND w.trace_id = m.trace_id AND w.lease_expires_at > now())
+				SELECT w.run_id, w.trace_id,
+					EXISTS (SELECT 1 FROM attempts a WHERE a.run_id = w.run_id AND a.trace_id = w.trace_id AND a.status = 'dispatched') AS dangling
+				FROM work w
+				WHERE (w.lease_expires_at IS NULL OR w.lease_expires_at < now()) AND w.trace_id IN (` + traces + `)
+				FOR UPDATE OF w SKIP LOCKED
 			), unk AS (
 				UPDATE attempts a SET status = 'unknown', finished_at = now()
 				FROM dead d WHERE a.run_id = d.run_id AND a.trace_id = d.trace_id AND a.status = 'dispatched'
+			), upd AS (
+				UPDATE run_members m SET
+					outcome = CASE WHEN d.dangling THEN 'unresolved' ELSE 'not_run' END,
+					reason = CASE WHEN d.dangling THEN 'unknown_dispatch' ELSE 'purged' END,
+					finished_at = now()
+				FROM dead d WHERE m.run_id = d.run_id AND m.trace_id = d.trace_id AND m.outcome IS NULL
 			)
-			UPDATE run_members m SET
-				outcome = CASE WHEN d.dangling THEN 'unresolved' ELSE 'not_run' END,
-				reason = CASE WHEN d.dangling THEN 'unknown_dispatch' ELSE 'purged' END,
-				finished_at = now()
-			FROM dead d WHERE m.run_id = d.run_id AND m.trace_id = d.trace_id AND m.outcome IS NULL`,
-		`DELETE FROM work WHERE (lease_expires_at IS NULL OR lease_expires_at < now()) AND trace_id IN (` + traces + `)`,
+			DELETE FROM work w USING dead d WHERE w.run_id = d.run_id AND w.trace_id = d.trace_id`,
 	} {
 		if _, err := tx.Exec(ctx, q, args...); err != nil {
 			return err
