@@ -268,6 +268,73 @@ func TestPurgeKeepsAnUnsettledCallCounted(t *testing.T) {
 	}
 }
 
+// A purge and the sweep end the same member at the same moment. Both must
+// finish: neither may be aborted as the loser of a deadlock.
+func TestPurgeAndSweepEndTheSameMember(t *testing.T) {
+	ctx := context.Background()
+	st, u := newDB(t)
+	_, ids := seed(t, st, "r", 2, 1000)
+	victim := ids[0]
+
+	// The first transaction to delete work waits for the gate before it takes
+	// a work row. Any other passes. The purge goes first and the sweep runs
+	// while it waits, which is the overlap that a production database gets
+	// by chance.
+	hold, watch := openPayloadDB(t, u.String()), openPayloadDB(t, u.String())
+	for _, q := range []string{
+		`CREATE FUNCTION gate() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+			IF pg_try_advisory_xact_lock(2) THEN PERFORM pg_advisory_xact_lock(1); END IF;
+			RETURN NULL; END $$`,
+		`CREATE TRIGGER gate BEFORE DELETE ON work FOR EACH STATEMENT EXECUTE FUNCTION gate()`,
+		`SELECT pg_advisory_lock(1)`,
+	} {
+		if _, err := hold.conn.Exec(ctx, q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	waiting := func() int {
+		t.Helper()
+		var n int
+		if err := watch.conn.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity
+			WHERE datname = current_database() AND wait_event_type = 'Lock'`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	until := func(what string, done func() bool) {
+		t.Helper()
+		for deadline := time.Now().Add(10 * time.Second); !done(); time.Sleep(10 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatalf("timed out waiting until %s", what)
+			}
+		}
+	}
+	purged, cancelled := make(chan error, 1), make(chan error, 1)
+	go func() { purged <- st.PurgeTrace(ctx, victim) }()
+	until("the purge waits at the gate", func() bool { return waiting() == 1 })
+	go func() { cancelled <- st.CancelRun(ctx, "r") }()
+	until("the sweep is done or waits for the purge", func() bool { return len(cancelled) == 1 || waiting() == 2 })
+	if _, err := hold.conn.Exec(ctx, `SELECT pg_advisory_unlock(1)`); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-purged; err != nil {
+		t.Errorf("purging the trace: %v", err)
+	}
+	if err := <-cancelled; err != nil {
+		t.Errorf("cancelling the run: %v", err)
+	}
+	if err := st.Sweep(ctx); err != nil {
+		t.Fatal(err)
+	}
+	got := outcomes(t, st, "r")
+	if got["pending"] != 0 || got["not_run/cancelled"]+got["not_run/purged"] != 2 {
+		t.Errorf("outcomes = %v, want 2 not_run, cancelled or purged", got)
+	}
+	if n := watch.text(`SELECT count(*)::text FROM trace_payloads WHERE trace_id = $1`, victim); n != "0" {
+		t.Errorf("the purged trace has %s payload rows", n)
+	}
+}
+
 func TestExpiredPayloadsAreNotRun(t *testing.T) {
 	ctx := context.Background()
 	st := newStore(t)
